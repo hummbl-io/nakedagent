@@ -92,3 +92,17 @@ nakedagent --help
 # Verify module execution
 python -m nakedagent --help
 ```
+
+**Isolation warning**: run these verification commands from a neutral working
+directory — never from the repository root. Python prepends the current
+directory to `sys.path`, so running from the repo root makes `import nakedagent`
+resolve to the working tree instead of the installed package, which silently
+invalidates the verification (observed in practice during the v0.2.0 release).
+Either `cd` to a neutral directory first or use `python -I` (isolated mode).
+Always print the resolved module path as proof:
+
+```bash
+python -c "import nakedagent; print(nakedagent.__file__)"
+# MUST show a site-packages path inside the clean environment,
+# NOT a path inside the repository working tree.
+```
