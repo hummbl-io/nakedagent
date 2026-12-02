@@ -7,10 +7,10 @@ deleted on exit. Passing is evidence about these cases, not a security proof.
 """
 from __future__ import annotations
 
+import argparse
 import ast
 import hashlib
 import json
-import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,7 +23,68 @@ from nakedagent.eventlog import open_log
 from nakedagent.functional import AgentEvent, AgentState, agent_reducer
 from nakedagent.replay import verify
 
-BASELINE = "bcfc38b4d3c758ad461a2e4cd4737e092bc5388d"
+MANIFEST_PATH = Path(__file__).resolve().with_name("evidence-manifest-v0.2.0.json")
+MANIFEST_SNAPSHOT = "nakedagent-0.2.0-source-evidence"
+MANIFEST_VERSION = 1
+
+
+def source_paths(root: Path = ROOT) -> list[Path]:
+    paths = sorted((root / "nakedagent").glob("*.py"))
+    paths.append(root / "pyproject.toml")
+    return paths
+
+
+def sha256_lf(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def build_manifest(root: Path = ROOT) -> dict:
+    files = {}
+    for path in source_paths(root):
+        relative = path.relative_to(root).as_posix()
+        files[relative] = sha256_lf(path)
+    return {
+        "version": MANIFEST_VERSION,
+        "snapshot": MANIFEST_SNAPSHOT,
+        "normalization": "sha256 of file bytes after CRLF-to-LF normalization",
+        "files": files,
+    }
+
+
+def write_manifest(path: Path = MANIFEST_PATH, root: Path = ROOT) -> None:
+    data = json.dumps(build_manifest(root), indent=2, sort_keys=True) + "\n"
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(data)
+
+
+def load_manifest(path: Path = MANIFEST_PATH) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("version") != MANIFEST_VERSION or not isinstance(data.get("files"), dict):
+        raise ValueError(f"unsupported evidence manifest schema: {path}")
+    return data
+
+
+def compare_source_manifest(root: Path, manifest: dict) -> tuple[dict, list[str], list[str], list[str]]:
+    expected = manifest["files"]
+    current = {}
+    for path in source_paths(root):
+        relative = path.relative_to(root).as_posix()
+        current[relative] = sha256_lf(path)
+
+    source_matches = {
+        relative: {
+            "sha256_lf": digest,
+            "matches_manifest": expected.get(relative) == digest,
+        }
+        for relative, digest in sorted(current.items())
+    }
+    missing = sorted(path for path in expected if path not in current)
+    unexpected = sorted(path for path in current if path not in expected)
+    mismatched = sorted(
+        path for path in current
+        if path in expected and current[path] != expected[path]
+    )
+    return source_matches, missing, unexpected, mismatched
 
 
 def make_log(path: Path, events: list[AgentEvent]) -> str:
@@ -41,35 +102,47 @@ def make_log(path: Path, events: list[AgentEvent]) -> str:
     return state.current_hash()
 
 
-def main() -> int:
-    source_paths = sorted((ROOT / "nakedagent").glob("*.py"))
-    source_paths += [ROOT / "pyproject.toml"]
-    source_matches = {}
-    imports: set[str] = set()
-    for path in source_paths:
-        relative = path.relative_to(ROOT).as_posix()
-        data = path.read_bytes()
-        archived = subprocess.check_output(
-            ["git", "show", f"{BASELINE}:{relative}"], cwd=ROOT)
-        # Git stores LF while Windows worktrees may use CRLF.
-        normalized = data.replace(b"\r\n", b"\n")
-        source_matches[relative] = {
-            "sha256_lf": hashlib.sha256(normalized).hexdigest(),
-            "matches_baseline": normalized == archived.replace(b"\r\n", b"\n"),
-        }
-        if path.suffix == ".py":
-            for node in ast.walk(ast.parse(data)):
-                if isinstance(node, ast.Import):
-                    imports.update(n.name.split(".")[0] for n in node.names)
-                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                    imports.add(node.module.split(".")[0])
-    external_imports = sorted(imports - sys.stdlib_module_names - {"nakedagent"})
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--write-manifest",
+        action="store_true",
+        help="regenerate the checked-in source evidence manifest before validating it",
+    )
+    args = parser.parse_args(argv)
+
+    if args.write_manifest:
+        write_manifest()
+
     failures: list[str] = []
+    try:
+        manifest = load_manifest()
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        manifest = {"snapshot": MANIFEST_SNAPSHOT, "files": {}}
+        source_matches, missing, unexpected, mismatched = {}, [], [], []
+        failures.append(f"evidence manifest invalid: {exc}")
+    else:
+        source_matches, missing, unexpected, mismatched = compare_source_manifest(ROOT, manifest)
+        if missing:
+            failures.append("source missing from worktree: " + ",".join(missing))
+        if unexpected:
+            failures.append("source missing from evidence manifest: " + ",".join(unexpected))
+        if mismatched:
+            failures.append("source differs from evidence manifest: " + ",".join(mismatched))
+
+    imports: set[str] = set()
+    for path in source_paths():
+        if path.suffix != ".py":
+            continue
+        data = path.read_bytes()
+        for node in ast.walk(ast.parse(data)):
+            if isinstance(node, ast.Import):
+                imports.update(n.name.split(".")[0] for n in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                imports.add(node.module.split(".")[0])
+    external_imports = sorted(imports - sys.stdlib_module_names - {"nakedagent"})
     if external_imports:
         failures.append("external static imports: " + ",".join(external_imports))
-    mismatched = sorted(path for path, item in source_matches.items() if not item["matches_baseline"])
-    if mismatched:
-        failures.append("source differs from pinned baseline: " + ",".join(mismatched))
 
     events = [AgentEvent("USER_INPUT", "Hello"),
               AgentEvent("MODEL_REPLY", "Hello back"),
@@ -123,7 +196,8 @@ def main() -> int:
     if not all(checks.values()):
         failures.append("synthetic replay checks failed")
     report = {
-        "baseline": BASELINE,
+        "manifest": MANIFEST_PATH.relative_to(ROOT).as_posix(),
+        "snapshot": manifest.get("snapshot"),
         "python": sys.version.split()[0],
         "platform": sys.platform,
         "scope": "synthetic checks; no provider, plugin, shell tool, or benchmark run",
@@ -131,7 +205,7 @@ def main() -> int:
         "source": source_matches,
         "checks": checks,
         "failures": failures,
-        "interpretation": "Expected coherent-rewrite and orphan-result acceptance delimit the verifier; they are not authenticated execution evidence.",
+        "interpretation": "The content-hash manifest delimits the inspected source snapshot. Expected coherent-rewrite and orphan-result acceptance delimit the verifier; they are not authenticated execution evidence.",
     }
     print(json.dumps(report, indent=2))
     return 1 if failures else 0

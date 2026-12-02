@@ -2,7 +2,7 @@
 
 ## Provenance
 
-This is a **post-hoc source audit**, begun October 10, 2026. It is not the notebook of the September 14 pilot and not a preregistration. The original audit baseline was `0c96f1a8adac035b9d204ebc78c5eb4175c13685`. On December 2, 2026, the living-manuscript evidence boundary advanced to `bcfc38b4d3c758ad461a2e4cd4737e092bc5388d`; the October observations below remain observations of the earlier baseline. Runtime code and archived paper artifacts are preserved.
+This is a **post-hoc source audit**, begun October 10, 2026. It is not the notebook of the September 14 pilot and not a preregistration. The original audit baseline was `0c96f1a8adac035b9d204ebc78c5eb4175c13685`. On December 2, 2026, the living-manuscript evidence boundary briefly advanced to the branch commit `bcfc38b4d3c758ad461a2e4cd4737e092bc5388d`; independent review identified that commit-object pinning was unsafe under squash merges. The active evidence boundary is now the content-addressed `paper/evidence-manifest-v0.2.0.json`. The October observations below remain observations of the earlier baseline. Runtime code and archived paper artifacts are preserved.
 
 Question: which architectural and replay claims are supported by the current source, and what can be reproduced without a model service or unavailable pilot logs?
 
@@ -31,7 +31,7 @@ The remote historical Zenodo deposit was not independently verified. The DOI is 
 
 ## Executable evidence
 
-`paper/check_claims.py` uses only synthetic events, a stub model and a stub tool. It checks LF-normalized runtime source hashes against the baseline and eight named cases. Complete command output and build products are kept outside the repository in the operator's run directory; observed results are recorded below after execution.
+`paper/check_claims.py` uses only synthetic events, a stub model and a stub tool. It checks LF-normalized runtime source hashes against `paper/evidence-manifest-v0.2.0.json` and eight named cases. Complete command output and build products are kept outside the repository in the operator's run directory; observed results are recorded below after execution. The October rows below are historical observations against the earlier commit-pinned design, not a description of the current manifest mechanism.
 
 The checks are post-hoc examples selected from this audit. They are not a test sample for an estimated security failure rate, and they do not demonstrate externally executed effects.
 

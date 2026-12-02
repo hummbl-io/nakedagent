@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
 from . import __version__
 from .llm import APIS, DEFAULT_API_KEY_ENV, DEFAULT_HOST, LLMError
 from .loop import run, run_interactive
+
+
+def finite_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise argparse.ArgumentTypeError("value must be finite")
+    return parsed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument(
         "--temperature",
-        type=float,
+        type=finite_float,
         default=None,
         metavar="T",
         help="sampling temperature for the model (default: the server's own default)",
