@@ -10,27 +10,48 @@ Decision-0 needs torch and transformers, so it never runs inside nakedagent. The
 in a subprocess, under a Python you choose, using the model's own released `decide.py`. nakedagent
 itself stays stdlib-only.
 
-## Use
+## Use a verified release
+
+Provision one local snapshot of the public v0.1.1 alpha from the peeled Hugging Face
+commit `3373eb4fe2a0953f3e9a194033be9d7dae15a28a`. Keep its SHA256SUMS with the snapshot.
+The release gate verifies the reviewed manifest and stages its wrapper, weights, configuration,
+tokenizer files, and decision metadata in a fresh temporary directory. The scoring process uses
+only those staged model files. It runs offline under a Python with torch and transformers installed.
 
 ```python
 from pathlib import Path
-from nakedagent.providers_draft import Decision0NoulGate
+from nakedagent.providers_draft import Decision0NoulGate, Decision0Release
 from nakedagent.sidekick import SidekickHarness
 
 gate = Decision0NoulGate(
-    decide_py="/models/decision-0/decide.py",  # from a downloaded release, e.g. tag v0.1.1
-    model="/models/decision-0",                 # the same local snapshot, so the version is pinned
-    python="/venvs/torch/bin/python",           # has torch + transformers
+    release=Decision0Release.public_alpha("/models/decision-0-v0.1.1"),
+    python="/venvs/torch/bin/python",
 )
 harness = SidekickHarness(Path("."), provider, noul_gate=gate)
-
-gate.task = user_request      # the harness passes the gate only the action, so set the task each turn
+gate.task = user_request
 state = harness.run_turn(user_request)
 ```
 
-Put the policy the agent works under in `<workspace>/.nakedagent/policy.md`, and optional evidence
-(approvals, ticket numbers) in `<workspace>/.nakedagent/evidence.md`. `decide_py` and `python` can also
-come from `NAKEDAGENT_DECISION0_DECIDE_PY` and `NAKEDAGENT_DECISION0_PYTHON`.
+The public alpha uses reviewed manifest SHA-256 `747caef8a7e355030143c56fbcdc9cbcaa70e8873aa9e2dfa0c6f0e1a5ae41e4`.
+For another approved release with the same file layout, use `Decision0Release(directory, revision, manifest_sha256)` with
+the full peeled commit and reviewed manifest digest from the operator's release record.
+The gate records the qualified revision and manifest digest with the routing decision.
+It removes the temporary copy after each call. Allow enough temporary space for one copy
+of the runtime files. Keep the scorer's Python installation and the temporary directory trusted.
+
+Put the policy in `<workspace>/.nakedagent/policy.md` and optional evidence in `<workspace>/.nakedagent/evidence.md`.
+Set `gate.task` before each turn.
+
+## Development and migration
+
+Existing calls that supplied only `decide_py` used a floating remote model. For the public
+alpha, migrate to the qualified configuration above. For intentional development, explicitly
+supply both `decide_py` and `model`, for example a local experimental wrapper and model
+directory. A supplied `runner` remains useful for development and tests. These options use
+the development route, and a qualified release uses a separate configuration.
+
+The development wrapper path may still come from `NAKEDAGENT_DECISION0_DECIDE_PY`.
+The Python interpreter for either route may come from `NAKEDAGENT_DECISION0_PYTHON`.
 
 ## Routing
 
