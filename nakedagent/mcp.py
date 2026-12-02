@@ -254,8 +254,9 @@ class StdlibMcpClient:
                 bufsize=1,
             )
             conn = _Connection(proc, queue.Queue())
-            self.proc = proc
+            # Let a preempting close see the owned child and its pending state together.
             self._connection = conn
+            self.proc = proc
             self._stdout_q = conn.stdout_q
             try:
                 self._start_dispatcher(conn)
@@ -300,33 +301,38 @@ class StdlibMcpClient:
 
     def close(self) -> None:
         """Terminate the MCP server subprocess."""
-        # Kill the owned child before waiting for lifecycle or request locks.
-        # This releases an in-flight pipe write if the child stopped reading.
-        preempt_proc = self.proc
-        if preempt_proc is not None:
+        conn = self._connection
+        proc = conn.proc if conn is not None else self.proc
+        if conn is not None:
+            # Tell pending callers before termination can produce EOF. The
+            # owned child releases blocked writes without the lifecycle or writer lock.
+            self._fail_pending(conn, RuntimeError("MCP connection closed"))
             try:
-                if preempt_proc.poll() is None:
-                    preempt_proc.terminate()
+                if conn.proc.poll() is None:
+                    conn.proc.terminate()
             except OSError as exc:
                 self._cleanup_errors.append(type(exc).__name__)
         with self._lifecycle_lock:
-            proc = self.proc
-            conn = self._connection
+            if conn is None and proc is None:
+                # A first startup may have published its child while we waited.
+                conn = self._connection
+                proc = conn.proc if conn is not None else self.proc
+                if conn is not None:
+                    self._fail_pending(conn, RuntimeError("MCP connection closed"))
+            # A close that captured a generation must leave its replacement alone.
+            elif self._connection is not conn or self.proc is not proc:
+                return
             self.proc = None
             self._connection = None
             self._stdout_q = queue.Queue()
             self._initialized = False
             if proc is None:
-                if conn is not None:
-                    self._fail_pending(conn, RuntimeError("MCP connection closed"))
                 return
             try:
                 if proc.poll() is None:
                     proc.terminate()
             except OSError as exc:
                 self._cleanup_errors.append(type(exc).__name__)
-            if conn is not None:
-                self._fail_pending(conn, RuntimeError("MCP connection closed"))
             try:
                 proc.wait(timeout=2)
             except (OSError, subprocess.TimeoutExpired) as exc:

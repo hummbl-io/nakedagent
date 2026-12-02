@@ -1,13 +1,15 @@
 """Local synthetic child regressions for REC-045; no external MCP server."""
+from contextlib import contextmanager
+import queue
 import sys
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from nakedagent.mcp import StdlibMcpClient
+from nakedagent.mcp import StdlibMcpClient, _Connection
 
 SERVER = '''import json, sys
 pending = []
@@ -39,6 +41,113 @@ for line in sys.stdin:
     if method == "exit_after_reply":
         break
 '''
+
+
+class TestMcpCloseOrdering(unittest.TestCase):
+    def connect(self, client):
+        proc = Mock(stdin=None, stdout=None, stderr=None)
+        proc.poll.return_value = None
+        conn = _Connection(proc, queue.Queue())
+        client.proc = proc
+        client._connection = conn
+        return conn
+
+    def test_close_wins_over_immediate_eof_from_terminate(self):
+        client = StdlibMcpClient([])
+        conn = self.connect(client)
+        pending = queue.Queue(maxsize=1)
+        conn.pending[1] = pending
+        terminated = threading.Event()
+
+        def terminate():
+            conn.proc.poll.return_value = 0
+            conn.stdout_q.put(None)
+            client._dispatch_stdout(conn)
+            terminated.set()
+
+        conn.proc.terminate.side_effect = terminate
+        closer = threading.Thread(target=client.close, daemon=True)
+        with client._lifecycle_lock, conn.write_lock:
+            closer.start()
+            preempted = terminated.wait(timeout=2)
+        closer.join(timeout=2)
+
+        self.assertTrue(preempted, "close waited for a lifecycle or writer lock before preempting")
+        self.assertFalse(closer.is_alive())
+        self.assertEqual(str(pending.get_nowait()), "MCP connection closed")
+        self.assertIsNone(client.proc)
+        conn.proc.terminate.assert_called_once()
+
+    def test_spontaneous_eof_preserves_the_transport_error(self):
+        client = StdlibMcpClient([])
+        conn = self.connect(client)
+        pending = queue.Queue(maxsize=1)
+        conn.pending[1] = pending
+        conn.proc.poll.return_value = 0
+        conn.stderr_tail.append("synthetic stderr")
+        conn.stdout_q.put(None)
+        client._dispatch_stdout(conn)
+        client.close()
+
+        self.assertEqual(str(pending.get_nowait()), "MCP server closed stdout unexpectedly: synthetic stderr")
+        conn.proc.terminate.assert_not_called()
+
+    def test_preemptive_close_does_not_retire_a_replacement_generation(self):
+        client = StdlibMcpClient([])
+        original = self.connect(client)
+        replacements = []
+
+        def terminate():
+            original.proc.poll.return_value = 0
+            with client._lifecycle_lock:
+                client.close()
+                replacements.append(self.connect(client))
+
+        original.proc.terminate.side_effect = terminate
+        try:
+            client.close()
+            replacement, = replacements
+            self.assertIs(client._connection, replacement)
+            self.assertIs(client.proc, replacement.proc)
+            self.assertFalse(replacement.closed)
+            replacement.proc.terminate.assert_not_called()
+            original.proc.wait.assert_called_once_with(timeout=2)
+        finally:
+            client.close()
+
+    def test_close_before_first_generation_waits_for_startup_then_closes_it(self):
+        client = StdlibMcpClient([])
+        lifecycle = client._lifecycle_lock
+        trying_to_close = threading.Event()
+        pending = queue.Queue(maxsize=1)
+
+        @contextmanager
+        def observed_lifecycle():
+            trying_to_close.set()
+            with lifecycle:
+                yield
+
+        closer = threading.Thread(target=client.close, daemon=True)
+        with patch.object(client, "_lifecycle_lock", observed_lifecycle()):
+            with lifecycle:
+                closer.start()
+                waiting_for_startup = trying_to_close.wait(timeout=2)
+                conn = self.connect(client)
+                conn.pending[1] = pending
+
+                def terminate():
+                    conn.proc.poll.return_value = 0
+                    conn.stdout_q.put(None)
+                    client._dispatch_stdout(conn)
+
+                conn.proc.terminate.side_effect = terminate
+            closer.join(timeout=2)
+        self.assertTrue(waiting_for_startup)
+        self.assertFalse(closer.is_alive())
+        self.assertIsNone(client._connection)
+        self.assertIsNone(client.proc)
+        conn.proc.terminate.assert_called_once()
+        self.assertEqual(str(pending.get_nowait()), "MCP connection closed")
 
 
 class TestMcpRepair(unittest.TestCase):
@@ -110,6 +219,12 @@ class TestMcpRepair(unittest.TestCase):
     def test_close_wakes_pending_caller(self):
         self.client.start()
         out = []
+        sent = threading.Event()
+        send = self.client._send
+
+        def send_and_signal(*args, **kwargs):
+            send(*args, **kwargs)
+            sent.set()
 
         def request():
             try:
@@ -118,17 +233,12 @@ class TestMcpRepair(unittest.TestCase):
                 out.append(type(exc).__name__ + ": " + str(exc))
 
         thread = threading.Thread(target=request)
-        thread.start()
-        deadline = time.monotonic() + 1
-        while time.monotonic() < deadline:
-            conn = self.client._connection
-            assert conn is not None
-            with conn.lock:
-                if conn.pending:
-                    break
-            time.sleep(0.01)
-        self.client.close()
+        with patch.object(self.client, "_send", side_effect=send_and_signal):
+            thread.start()
+            waiting_for_response = sent.wait(timeout=2)
+            self.client.close()
         thread.join(timeout=1)
+        self.assertTrue(waiting_for_response, "fixture did not enter the response wait")
         self.assertFalse(thread.is_alive())
         self.assertEqual(out, ["RuntimeError: MCP connection closed"])
 
