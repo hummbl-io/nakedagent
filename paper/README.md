@@ -1,6 +1,6 @@
 # NakedAgent paper
 
-The **unreleased living manuscript** is [nakedagent_paper.tex](nakedagent_paper.tex), revised December 2, 2026, with [references.bib](references.bib). Its title is *NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay*. It describes the Python reference at commit `714b92c6b556fa61b804f2f39d03452568842d42`, not every port or deployment.
+The **unreleased living manuscript** is [nakedagent_paper.tex](nakedagent_paper.tex), revised December 2, 2026, with [references.bib](references.bib). Its title is *NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay*. It describes the Python reference at commit `bcfc38b4d3c758ad461a2e4cd4737e092bc5388d`, not every port or deployment.
 
 The repository-recorded historical DOI is [10.5281/zenodo.23001340](https://doi.org/10.5281/zenodo.23001340). This revision does not create a DOI or claim the remote deposit was independently checked.
 

@@ -2,7 +2,7 @@
 
 ## Provenance
 
-This is a **post-hoc source audit**, begun October 10, 2026. It is not the notebook of the September 14 pilot and not a preregistration. The original audit baseline was `0c96f1a8adac035b9d204ebc78c5eb4175c13685`. On December 2, 2026, the living-manuscript evidence boundary advanced to `714b92c6b556fa61b804f2f39d03452568842d42`; the October observations below remain observations of the earlier baseline. Runtime code and archived paper artifacts are preserved.
+This is a **post-hoc source audit**, begun October 10, 2026. It is not the notebook of the September 14 pilot and not a preregistration. The original audit baseline was `0c96f1a8adac035b9d204ebc78c5eb4175c13685`. On December 2, 2026, the living-manuscript evidence boundary advanced to `bcfc38b4d3c758ad461a2e4cd4737e092bc5388d`; the October observations below remain observations of the earlier baseline. Runtime code and archived paper artifacts are preserved.
 
 Question: which architectural and replay claims are supported by the current source, and what can be reproduced without a model service or unavailable pilot logs?
 
