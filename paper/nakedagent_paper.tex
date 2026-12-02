@@ -77,7 +77,7 @@ One-shot event-log driver & \texttt{driver.py} and \texttt{functional.py} & Sele
 Sidekick harness & \texttt{sidekick.py}; explicit provider and gate & Reuses the reducer and supports ALLOW/BLOCK/ESCALATE before tool dispatch. Its in-memory trace export is not the complete v0.4 JSONL file format. \\
 \bottomrule
 \end{tabular}
-\caption{Distinct Python execution paths at the inspected commit. A property of one path is not automatically a property of the others.}
+\caption{Distinct Python execution paths in the checked-in v0.2.0 source-evidence manifest. A property of one path is not automatically a property of the others.}
 \label{tab:paths}
 \end{table*}
 
@@ -188,7 +188,7 @@ Replay also has engineering limits. It verifies one pinned semantics against rep
 The contribution remains useful within these limits: one can inspect the effect boundary, substitute a tool together with its prompt example, test the parser without a model and replay a recorded state trajectory without re-executing effects. Those are concrete mechanisms on which a larger evaluation or stronger recorder can build.
 
 \section{Reproducibility and availability}
-The source is linked at an exact commit~\cite{nakedagentsource}. The paper README maps each claim to source files, distinguishes frozen artifacts from the living manuscript, and gives build commands. The post-hoc notebook records which checks were actually run. The following checks require no model service:
+The v0.2.0 source evidence is bound to a checked-in content-hash manifest~\cite{nakedagentsource}. The paper README maps each claim to source files, distinguishes frozen artifacts from the living manuscript, and gives build commands. The post-hoc notebook records which checks were actually run. The following checks require no model service:
 \begin{lstlisting}
 python paper/check_claims.py
 python -m examples.replay_demo

@@ -113,6 +113,13 @@ class TestTemperature(unittest.TestCase):
         sent = json.loads(mock_urlopen.call_args[0][0].data)
         self.assertNotIn("temperature", sent)
 
+    @patch("urllib.request.urlopen")
+    def test_temperature_rejects_non_finite_before_request(self, mock_urlopen):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                chat([], "model", host="http://localhost:11434", temperature=value)
+        mock_urlopen.assert_not_called()
+
 
 class TestOpenAICompatible(unittest.TestCase):
     """Regression for issue #5: the squash-merge of #1 reverted #4 and left

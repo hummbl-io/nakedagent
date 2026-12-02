@@ -29,7 +29,7 @@ MANIFEST_VERSION = 1
 
 
 def source_paths(root: Path = ROOT) -> list[Path]:
-    paths = sorted((root / "nakedagent").glob("*.py"))
+    paths = sorted((root / "nakedagent").rglob("*.py"))
     paths.append(root / "pyproject.toml")
     return paths
 

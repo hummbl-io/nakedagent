@@ -28,10 +28,13 @@ class TestPaperEvidenceManifest(unittest.TestCase):
 
             (package / "a.py").write_text("VALUE = 2\n", encoding="utf-8")
             (package / "new.py").write_text("NEW = True\n", encoding="utf-8")
+            subpackage = package / "subpackage"
+            subpackage.mkdir()
+            (subpackage / "injected.py").write_text("INJECTED = True\n", encoding="utf-8")
             _matches, missing, unexpected, mismatched = check_claims.compare_source_manifest(root, manifest)
 
             self.assertEqual(missing, [])
-            self.assertEqual(unexpected, ["nakedagent/new.py"])
+            self.assertEqual(unexpected, ["nakedagent/new.py", "nakedagent/subpackage/injected.py"])
             self.assertEqual(mismatched, ["nakedagent/a.py"])
 
     def test_manifest_writer_is_deterministic(self):

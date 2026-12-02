@@ -15,6 +15,7 @@ it stays out of shell history and process listings.
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.parse
@@ -124,6 +125,8 @@ def chat(
     """
     if api not in APIS:
         raise LLMError(f"--api must be one of {', '.join(APIS)}, got: {api!r}")
+    if temperature is not None and not math.isfinite(temperature):
+        raise ValueError("temperature must be finite")
     parsed = urllib.parse.urlparse(host)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         # `urllib` will happily open file:// and other schemes; --host is a
@@ -150,7 +153,7 @@ def chat(
 
     req = urllib.request.Request(
         url,
-        data=json.dumps(payload).encode("utf-8"),
+        data=json.dumps(payload, allow_nan=False).encode("utf-8"),
         headers=headers,
         method="POST",
     )
