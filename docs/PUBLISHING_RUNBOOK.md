@@ -42,13 +42,13 @@ Once merged to `main`:
 ```bash
 git checkout main
 git pull origin main
-git tag -s v0.1.0 -m "Release v0.1.0: Zero-dependency coding agent foundation"
-git push origin v0.1.0
+git tag -s v0.2.0 -m "Release v0.2.0: Zero-dependency coding agent foundation"
+git push origin v0.2.0
 ```
 
 ### Step 3: Automated Workflow Execution
 The `.github/workflows/publish-pypi.yml` workflow will automatically:
-1. Verify the tag matches `pyproject.toml` version `0.1.0`.
+1. Verify the tag matches `pyproject.toml` version `0.2.0`.
 2. Run the full unit test suite.
 3. Build the source distribution (`sdist`) and wheel (`bdist_wheel`).
 4. Validate zero runtime dependencies.

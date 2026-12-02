@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/hummbl-io/nakedagent"
 url: "https://github.com/hummbl-io/nakedagent"
 license: MIT
-version: 0.1.0
-date-released: "2026-09-25"
+version: 0.2.0
+date-released: "2026-12-02"
 keywords:
   - "autonomous-agents"
   - "coding-agent"
