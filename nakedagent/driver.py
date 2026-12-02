@@ -8,12 +8,12 @@ verified without a model call (`python -m nakedagent.replay <log>`).
 
 Separation of concerns:
 
-    reducer        -> (state, event) -> (state, actions)   [pure, provable]
+    reducer        -> (state, event) -> (state, actions)   [pure, deterministic]
     driver         -> executes actions, produces events     [impure, thin]
     eventlog       -> local record of admitted events       [append-only]
 
 The imperative loop in `loop.py` remains the default path; the driver is the
-provable lane for one-shot runs (`--event-log`).
+tamper-evident replay lane for one-shot runs (`--event-log`).
 """
 from __future__ import annotations
 

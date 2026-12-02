@@ -269,7 +269,7 @@ class StdlibMcpClient:
                     {
                         "protocolVersion": MCP_PROTOCOL_VERSION,
                         "capabilities": {},
-                        "clientInfo": {"name": "nakedagent", "version": "0.1.0"},
+                        "clientInfo": {"name": "nakedagent", "version": "0.2.0"},
                     },
                     max(0.0, deadline - time.monotonic()),
                 )

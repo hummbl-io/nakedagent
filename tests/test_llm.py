@@ -73,6 +73,54 @@ class TestThinkingDisabled(unittest.TestCase):
         self.assertIs(sent["think"], False)
 
 
+class TestTemperature(unittest.TestCase):
+    """Issue #12 parity: benchmark harnesses need explicit temperature control;
+    unset must preserve the server's default rather than silently pinning one."""
+
+    @patch("urllib.request.urlopen")
+    def test_temperature_goes_in_ollama_options(self, mock_urlopen):
+        mock_urlopen.return_value.__enter__.return_value.read.return_value = (
+            b'{"message": {"content": "ok"}}'
+        )
+        chat([], "model", host="http://localhost:11434", temperature=0)
+        sent = json.loads(mock_urlopen.call_args[0][0].data)
+        self.assertEqual(sent["options"], {"temperature": 0})
+
+    @patch("urllib.request.urlopen")
+    def test_temperature_absent_from_ollama_payload_by_default(self, mock_urlopen):
+        mock_urlopen.return_value.__enter__.return_value.read.return_value = (
+            b'{"message": {"content": "ok"}}'
+        )
+        chat([], "model", host="http://localhost:11434")
+        sent = json.loads(mock_urlopen.call_args[0][0].data)
+        self.assertNotIn("options", sent)
+
+    @patch("urllib.request.urlopen")
+    def test_temperature_goes_in_openai_payload(self, mock_urlopen):
+        mock_urlopen.return_value.__enter__.return_value.read.return_value = (
+            b'{"choices": [{"message": {"content": "ok"}}]}'
+        )
+        chat([], "model", host="https://api.example.com/v1", api="openai", temperature=0.2)
+        sent = json.loads(mock_urlopen.call_args[0][0].data)
+        self.assertEqual(sent["temperature"], 0.2)
+
+    @patch("urllib.request.urlopen")
+    def test_temperature_absent_from_openai_payload_by_default(self, mock_urlopen):
+        mock_urlopen.return_value.__enter__.return_value.read.return_value = (
+            b'{"choices": [{"message": {"content": "ok"}}]}'
+        )
+        chat([], "model", host="https://api.example.com/v1", api="openai")
+        sent = json.loads(mock_urlopen.call_args[0][0].data)
+        self.assertNotIn("temperature", sent)
+
+    @patch("urllib.request.urlopen")
+    def test_temperature_rejects_non_finite_before_request(self, mock_urlopen):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                chat([], "model", host="http://localhost:11434", temperature=value)
+        mock_urlopen.assert_not_called()
+
+
 class TestOpenAICompatible(unittest.TestCase):
     """Regression for issue #5: the squash-merge of #1 reverted #4 and left
     cli.py passing `api=`/`api_key_env=` kwargs into a chat() that didn't

@@ -1,0 +1,2 @@
+include paper/check_claims.py
+include paper/evidence-manifest-v0.2.0.json

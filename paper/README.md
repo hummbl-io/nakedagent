@@ -1,6 +1,6 @@
 # NakedAgent paper
 
-The **unreleased living manuscript** is [nakedagent_paper.tex](nakedagent_paper.tex), revised October 10, 2026, with [references.bib](references.bib). Its title is *NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay*. It describes the Python reference at commit `0c96f1a8adac035b9d204ebc78c5eb4175c13685`, not every port or deployment.
+The **unreleased living manuscript** is [nakedagent_paper.tex](nakedagent_paper.tex), revised December 2, 2026, with [references.bib](references.bib). Its title is *NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay*. It describes the Python reference source inventory content-addressed by [evidence-manifest-v0.2.0.json](evidence-manifest-v0.2.0.json), not every port or deployment.
 
 The repository-recorded historical DOI is [10.5281/zenodo.23001340](https://doi.org/10.5281/zenodo.23001340). This revision does not create a DOI or claim the remote deposit was independently checked.
 
@@ -10,17 +10,19 @@ The repository-recorded historical DOI is [10.5281/zenodo.23001340](https://doi.
 |---|---|
 | `nakedagent_paper.tex`, `references.bib` | Current review source; changes include substantive corrections to earlier claims |
 | `check_claims.py` | New offline source inventory and eight synthetic checks; no model or real tool execution |
+| `evidence-manifest-v0.2.0.json` | LF-normalized SHA-256 source inventory checked by `check_claims.py`; content-addressed rather than Git-commit-dependent |
 | [nakedagent.notebook.md](nakedagent.notebook.md) | Post-hoc audit record and prospective evaluation plan |
 | `nakedagent_paper.pdf`, `nakedagent_paper.html`, `nakedagent_paper.bbl` | Preserved historical renderings; **do not describe the revised manuscript** |
 | `NakedAgent_arxiv_bundle.tar.gz` | Preserved historical source bundle; not regenerated |
-| `.zenodo.json`, `TechRxiv_SSRN_Submission_Dossier.md` | Historical deposit/submission material; not approved metadata for this revision |
+| `.zenodo.json` | Working metadata draft for the living manuscript; not deposited or approved |
+| `TechRxiv_SSRN_Submission_Dossier.md` | Historical submission material; not approved metadata for this revision |
 | `ARCANA_PEER_REVIEW_SYNTHESIS.md` | Historical review record; its verdict does not apply to the new source |
 
-Historical metadata and renderings contain claims narrowed in the living manuscript, including non-repudiation, supply-chain elimination and execution proof. Do not use them to submit the new version. A future release needs consistent new renderings, reviewed metadata and a complete source/check archive. The original artifacts remain unchanged so the correction is traceable.
+Historical renderings and submission material contain claims narrowed in the living manuscript, including non-repudiation, supply-chain elimination and execution proof. Do not use them to submit the new version. A future release needs consistent new renderings, reviewed metadata and a complete source/check archive. The original artifacts remain unchanged so the correction is traceable.
 
 ## Source-to-claim map
 
-All paths below refer to the pinned commit. The claim checker rejects runtime source that differs from that baseline, after normalizing Git/worktree line endings.
+All paths below refer to the checked-in evidence manifest. The claim checker rejects runtime source whose LF-normalized SHA-256 differs from that manifest, without requiring any pull-request branch commit to remain in Git ancestry. After an intentional runtime source change, regenerate the manifest with `python paper/check_claims.py --write-manifest` and review the resulting manifest diff as part of the source review.
 
 | Claim | Source | What it does not establish |
 |---|---|---|

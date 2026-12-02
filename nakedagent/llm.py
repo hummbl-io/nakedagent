@@ -15,6 +15,7 @@ it stays out of shell history and process listings.
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.parse
@@ -94,6 +95,7 @@ def chat(
     *,
     api: str = "ollama",
     api_key_env: str = DEFAULT_API_KEY_ENV,
+    temperature: float | None = None,
     stream: bool = False,
     on_chunk: Callable[[str], None] | None = None,
 ) -> str:
@@ -123,6 +125,8 @@ def chat(
     """
     if api not in APIS:
         raise LLMError(f"--api must be one of {', '.join(APIS)}, got: {api!r}")
+    if temperature is not None and not math.isfinite(temperature):
+        raise ValueError("temperature must be finite")
     parsed = urllib.parse.urlparse(host)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         # `urllib` will happily open file:// and other schemes; --host is a
@@ -138,14 +142,18 @@ def chat(
         # think=False: thinking-capable models (qwen3.x) otherwise spend the
         # reply in hidden reasoning and return empty `content` to the loop.
         payload = {"model": model, "messages": messages, "stream": stream, "think": False}
+        if temperature is not None:
+            payload["options"] = {"temperature": temperature}
     else:
         name = "OpenAI-compatible API"
         url = f"{host.rstrip('/')}/chat/completions"
         payload = {"model": model, "messages": messages, "stream": stream}
+        if temperature is not None:
+            payload["temperature"] = temperature
 
     req = urllib.request.Request(
         url,
-        data=json.dumps(payload).encode("utf-8"),
+        data=json.dumps(payload, allow_nan=False).encode("utf-8"),
         headers=headers,
         method="POST",
     )
