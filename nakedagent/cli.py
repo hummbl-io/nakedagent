@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
 from . import __version__
 from .llm import APIS, DEFAULT_API_KEY_ENV, DEFAULT_HOST, LLMError
 from .loop import run, run_interactive
+
+
+def finite_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise argparse.ArgumentTypeError("value must be finite")
+    return parsed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
         choices=APIS,
         default="ollama",
         help="wire format: ollama (local, default) or openai (any OpenAI-compatible server)",
+    )
+    p.add_argument(
+        "--temperature",
+        type=finite_float,
+        default=None,
+        metavar="T",
+        help="sampling temperature for the model (default: the server's own default)",
     )
     p.add_argument(
         "--api-key-env",
@@ -131,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     llm_options = {}
     if args.api != "ollama":
         llm_options = {"api": args.api, "api_key_env": args.api_key_env}
+    if args.temperature is not None:
+        llm_options["temperature"] = args.temperature
     # Plugin trust: two flag spellings, one opt-in. `trust_plugins` always
     # rides along; `trust_workspace_plugins` is forwarded only when a trust
     # flag was actually given -- downstream defaults govern otherwise.

@@ -7,9 +7,9 @@
 \setlength{\emergencystretch}{2em}
 \lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,showstringspaces=false}
 \title{NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay}
-\author{\textbf{Reuben Bowlby}\\HUMMBL, LLC\\\texttt{reuben@hummbl.io}\\
+\author{\textbf{Reuben Bowlby}\\HUMMBL\\\texttt{reuben@hummbl.io}\\
 ORCID: \href{https://orcid.org/0009-0002-5620-1103}{0009-0002-5620-1103}}
-\date{Living revision, October 10, 2026 --- unreleased}
+\date{Living revision, December 2, 2026 --- unreleased}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -24,13 +24,13 @@ The answer at the inspected source revision is constructive: these components ex
 This revision contributes (1) a source-bound description of the architecture and its substitution seam; (2) a conditional replay argument with an explicit threat model and executable counterexamples; and (3) a separation of historical pilot observations from a prospective evaluation protocol. It does not claim invention of fenced tool calls, search/replace editing, functional reducers or hash chains.
 
 \paragraph{Version boundary.}
-All present-tense implementation statements refer to the Python reference at commit
-\url{0c96f1a8adac035b9d204ebc78c5eb4175c13685}.
-The package metadata says version 0.1.0, while the current event-log schema is v0.4; these are distinct version namespaces. The September paper PDF, HTML, compiled bibliography and arXiv bundle remain historical artifacts. This unreleased TeX revision supersedes their claims for review, without asserting a new DOI or deposit. The repository-recorded historical DOI is \url{https://doi.org/10.5281/zenodo.23001340}; its remote contents were not independently verified in this revision.
+All present-tense implementation statements refer to the Python reference source inventory content-addressed by
+\texttt{paper/evidence-manifest-v0.2.0.json}, which records LF-normalized SHA-256 hashes rather than depending on a branch commit remaining in Git ancestry.
+The package metadata says version 0.2.0, while the current event-log schema is v0.4; these are distinct version namespaces. The September paper PDF, HTML, compiled bibliography and arXiv bundle remain historical artifacts. This unreleased TeX revision supersedes their claims for review, without asserting a new DOI or deposit. The repository-recorded historical DOI is \url{https://doi.org/10.5281/zenodo.23001340}; its remote contents were not independently verified in this revision.
 
 \section{Architecture and effect boundaries}
 \subsection{Dependency scope}
-Let $D_P$ be the third-party Python packages required by the foundation runtime, excluding plugins and external services. The pinned \texttt{pyproject.toml} declares $D_P=\varnothing$. The companion script statically enumerates absolute imports in \texttt{nakedagent/*.py} and checks them against the executing interpreter's standard-library module inventory. This supports the package-level claim, not a complete software bill of materials or a guarantee about dynamically imported plugins.
+Let $D_P$ be the third-party Python packages required by the foundation runtime, excluding plugins and external services. The pinned \texttt{pyproject.toml} declares $D_P=\varnothing$. The companion script statically enumerates absolute imports in \texttt{nakedagent/**/*.py} and checks them against the executing interpreter's standard-library module inventory. This supports the package-level claim, not a complete software bill of materials or a guarantee about dynamically imported plugins.
 
 The provider adapter in \texttt{llm.py} uses \texttt{urllib.request} for Ollama's \texttt{/api/chat} and an OpenAI-compatible chat endpoint. API keys are obtained from a named environment variable. The Ollama default is \texttt{http://localhost:11434}; HTTP over loopback is still network communication, and the configurable host can point elsewhere. Compatibility with every server advertising a similar API is not established. The source supports incremental response parsing through the \texttt{stream} argument, so absence of a rich terminal framework is not absence of streaming transport.
 
@@ -77,7 +77,7 @@ One-shot event-log driver & \texttt{driver.py} and \texttt{functional.py} & Sele
 Sidekick harness & \texttt{sidekick.py}; explicit provider and gate & Reuses the reducer and supports ALLOW/BLOCK/ESCALATE before tool dispatch. Its in-memory trace export is not the complete v0.4 JSONL file format. \\
 \bottomrule
 \end{tabular}
-\caption{Distinct Python execution paths at the inspected commit. A property of one path is not automatically a property of the others.}
+\caption{Distinct Python execution paths in the checked-in v0.2.0 source-evidence manifest. A property of one path is not automatically a property of the others.}
 \label{tab:paths}
 \end{table*}
 
@@ -188,13 +188,13 @@ Replay also has engineering limits. It verifies one pinned semantics against rep
 The contribution remains useful within these limits: one can inspect the effect boundary, substitute a tool together with its prompt example, test the parser without a model and replay a recorded state trajectory without re-executing effects. Those are concrete mechanisms on which a larger evaluation or stronger recorder can build.
 
 \section{Reproducibility and availability}
-The source is linked at an exact commit~\cite{nakedagentsource}. The paper README maps each claim to source files, distinguishes frozen artifacts from the living manuscript, and gives build commands. The post-hoc notebook records which checks were actually run. The following checks require no model service:
+The v0.2.0 source evidence is bound to a checked-in content-hash manifest~\cite{nakedagentsource}. The paper README maps each claim to source files, distinguishes frozen artifacts from the living manuscript, and gives build commands. The post-hoc notebook records which checks were actually run. The following checks require no model service:
 \begin{lstlisting}
 python paper/check_claims.py
 python -m examples.replay_demo
 python -m unittest discover -s tests
 \end{lstlisting}
-The first command verifies the pinned runtime source inventory and eight synthetic claim checks. The repository's broader tests include parser, path, budget, log, resume and transport cases; passing them is regression evidence, not exhaustive verification. Rebuilding this paper does not regenerate historical benchmark trajectories or a deposited PDF. A future release should archive the exact manuscript, code snapshot, check outputs and any newly collected experimental data together.
+The first command verifies the pinned runtime source inventory and ten synthetic claim checks. The repository's broader tests include parser, path, budget, log, resume and transport cases; passing them is regression evidence, not exhaustive verification. Rebuilding this paper does not regenerate historical benchmark trajectories or a deposited PDF. A future release should archive the exact manuscript, code snapshot, check outputs and any newly collected experimental data together.
 
 \bibliographystyle{plain}
 \bibliography{references}

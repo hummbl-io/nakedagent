@@ -1,5 +1,7 @@
 # Preprint Submission Dossier: NakedAgent
 
+> **Historical deposit material — do not copy/paste for the revised living manuscript.** The title and abstract below contain claims narrowed after external review, including stronger replay, non-repudiation, supply-chain, and benchmark language. See `paper/README.md` and `paper/nakedagent_paper.tex` for current claim scope.
+
 **Paper:** *NakedAgent: A Zero-Dependency Coding Agent Architecture via Standard-Library Primitives and Provable Replay*  
 **Canonical Zenodo DOI:** [`https://doi.org/10.5281/zenodo.23001340`](https://doi.org/10.5281/zenodo.23001340)  
 **Camera-Ready PDF Location:**  

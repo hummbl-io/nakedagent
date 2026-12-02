@@ -1,6 +1,6 @@
 {
-  "title": "NakedAgent: A Zero-Dependency Coding Agent Architecture via Standard-Library Primitives and Provable Replay",
-  "description": "NakedAgent is a minimalist coding agent with zero third-party runtime dependencies, running strictly on stock Python 3.10+ standard-library primitives (urllib, json, subprocess, re). It demonstrates that a lightweight local or hosted language model combined with four foundation tools (shell, read, write, patch), Markdown code fence tool parsing, and an omakase plugin seam can execute autonomous code generation and repair loops without supply-chain risk. NakedAgent formalizes agentic execution as a pure Mealy state machine reducer (State, Event) -> (State, Actions) coupled with SHA-256 Merkle chain state hashing and an append-only JSONL event log, enabling tamper-evident receipts and deterministic offline replay verification with zero model inferences.",
+  "title": "nakedagent",
+  "description": "NakedAgent is a minimalist terminal coding agent with no declared third-party Python runtime dependencies. It uses stock Python 3.10+ standard-library primitives to drive a tool-use loop with four foundation tools (shell, read, write, patch), Markdown fenced-block tool parsing, and a plugin substitution seam. This reduces dependency surface; it does not eliminate interpreter, model-service, tool, plugin, or operating-system risk. The optional functional lane records reducer transitions in a SHA-256 hash-linked JSONL event log for tamper-evident offline replay. Replay verifies the internal consistency of supplied records; it does not authenticate their origin, prove external tool effects occurred, or prevent a coherent rewritten log.",
   "creators": [
     {
       "name": "Bowlby, Reuben",

@@ -1,0 +1,15 @@
+schema: hummbl-repo-manifest@0.1
+repo:
+  name: nakedagent
+  visibility: public
+  status: active
+  remote: https://github.com/hummbl-io/nakedagent.git
+purpose:
+  type: application
+  summary: zero-runtime-dependency terminal coding agent and multi-language conformance foundation
+authority:
+  owner: reuben
+governance:
+  backfilled: true
+  backfill_date: 2026-10-14
+  index_verdict: MAINTAINED
