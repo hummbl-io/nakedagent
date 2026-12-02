@@ -89,6 +89,18 @@ class TestCliExitCodes(unittest.TestCase):
         self.assertEqual(kwargs["llm_options"], {"api": "openai", "api_key_env": "MY_KEY"})
 
     @patch("nakedagent.cli.run")
+    def test_temperature_passes_through_llm_options(self, mock_run):
+        self.assertEqual(cli.main(["--temperature", "0", "do something"]), 0)
+        _, kwargs = mock_run.call_args
+        self.assertEqual(kwargs["llm_options"], {"temperature": 0.0})
+
+    @patch("nakedagent.cli.run")
+    def test_temperature_omitted_by_default(self, mock_run):
+        self.assertEqual(cli.main(["do something"]), 0)
+        _, kwargs = mock_run.call_args
+        self.assertNotIn("temperature", kwargs["llm_options"])
+
+    @patch("nakedagent.cli.run")
     def test_openai_api_requires_host(self, mock_run):
         self.assertEqual(cli.main(["--api", "openai", "do something"]), 1)
         mock_run.assert_not_called()

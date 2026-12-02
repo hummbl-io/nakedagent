@@ -94,6 +94,7 @@ def chat(
     *,
     api: str = "ollama",
     api_key_env: str = DEFAULT_API_KEY_ENV,
+    temperature: float | None = None,
     stream: bool = False,
     on_chunk: Callable[[str], None] | None = None,
 ) -> str:
@@ -138,10 +139,14 @@ def chat(
         # think=False: thinking-capable models (qwen3.x) otherwise spend the
         # reply in hidden reasoning and return empty `content` to the loop.
         payload = {"model": model, "messages": messages, "stream": stream, "think": False}
+        if temperature is not None:
+            payload["options"] = {"temperature": temperature}
     else:
         name = "OpenAI-compatible API"
         url = f"{host.rstrip('/')}/chat/completions"
         payload = {"model": model, "messages": messages, "stream": stream}
+        if temperature is not None:
+            payload["temperature"] = temperature
 
     req = urllib.request.Request(
         url,
