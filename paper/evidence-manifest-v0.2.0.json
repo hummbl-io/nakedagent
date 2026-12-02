@@ -1,0 +1,24 @@
+{
+  "files": {
+    "nakedagent/__init__.py": "2ad3f1decfeacf2da959df90366621a72ae5c19b0683f3d7c1fb9fd75ceda9e4",
+    "nakedagent/__main__.py": "13a1a5b340cdcfc1902b62be90e508c7c71886000d5bf087e7854aadf09fb35e",
+    "nakedagent/cli.py": "72543a48f962823027f4f745f51f89c1fa0310b6eb6c36962f89a43ac57d66c0",
+    "nakedagent/driver.py": "39e82228bf39a9190e6388cb376bbdf6cc93d7736b01a82fbd6aaf5a1e8015b4",
+    "nakedagent/eventlog.py": "e1c06c094c0e92912bbb98d51bb91edad0f8b29df1a27e4a70809cfb23fa31b6",
+    "nakedagent/functional.py": "e5789d48df98aa7fd296eebd13b564471988c471bd47d2b9f0de2565b63321f0",
+    "nakedagent/llm.py": "7d978aed873966b099b18a435ca7299c8cb94f346f65b6a49fe379877de9862e",
+    "nakedagent/loop.py": "20c85f8468a46b819aa3830c9d28648d91f58111e6e3cdd06d35b4a628c239ae",
+    "nakedagent/mcp.py": "bd33e0ac2feb1dbec7e8f75a7206eed3e36d42ea40f351480e3376acd98ab2fc",
+    "nakedagent/migrate_log.py": "63607c27fc300ba447e90442bf46a3c21c14f42adf07cbd0f6d09d0f1d9ff3a6",
+    "nakedagent/plugins.py": "a34316394428fe222a42fa6e75e7635e43c1999164e5f5002c3d1dddb56eb548",
+    "nakedagent/providers_draft.py": "d1962118f67a2eeed0c44ea99456750bad1c228eff481aa6a3751704305b0246",
+    "nakedagent/replay.py": "d149592ed42e161bae515941eb45a9696275f3531ab557a5dd7d56a4fed6eb33",
+    "nakedagent/sidekick.py": "eaf7a4e74bf611d7588ed7de861518f46513a77e6118121373d1af045167057a",
+    "nakedagent/toolcall.py": "c620d9841f2cf54d05f9b15380b3dfca4129390e3b75cd2e58b213affeae94f1",
+    "nakedagent/tools.py": "6773210ea012efc152a01076f09e847984989356c3bc6845078629c96eb43041",
+    "pyproject.toml": "72395f098881b1411707b9d53f0e1b019d8e122b35b2693cac048b0761ca4f87"
+  },
+  "normalization": "sha256 of file bytes after CRLF-to-LF normalization",
+  "snapshot": "nakedagent-0.2.0-source-evidence",
+  "version": 1
+}

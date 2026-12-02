@@ -61,6 +61,9 @@ jobs:
           fi
           echo "OK: version matches ($pyproject_ver)"
 
+      - name: Validate paper evidence manifest
+        run: python paper/check_claims.py
+
       - name: Run unit tests
         run: python -m unittest discover -s tests
 

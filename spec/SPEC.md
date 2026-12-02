@@ -7,7 +7,7 @@ listed in [Known reference quirks](#known-reference-quirks-and-open-questions).
 
 This spec exists so nakedagent can be re-implemented in any language that has a standard
 library, with the same observable behaviour and **zero third-party dependencies**
-(see `DOCTRINE.md`: no supply chain, because there is no supply).
+(see `DOCTRINE.md`: no third-party package supply chain in the foundation).
 
 ## 1. Scope
 

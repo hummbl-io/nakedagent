@@ -1,17 +1,16 @@
 cff-version: 1.2.0
 message: "If you use NakedAgent in your research or software, please cite it using the metadata below."
-title: "NakedAgent: A Zero-Dependency Coding Agent Architecture via Standard-Library Primitives and Provable Replay"
+title: "NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay"
 type: software
 authors:
   - given-names: Reuben
     family-names: Bowlby
     orcid: "https://orcid.org/0009-0002-5620-1103"
-    affiliation: "HUMMBL, LLC"
+    affiliation: "HUMMBL"
 repository-code: "https://github.com/hummbl-io/nakedagent"
 url: "https://github.com/hummbl-io/nakedagent"
 license: MIT
-version: 0.1.0
-date-released: "2026-09-25"
+version: 0.2.0
 keywords:
   - "autonomous-agents"
   - "coding-agent"
@@ -23,12 +22,11 @@ keywords:
   - "stdlib-only"
 preferred-citation:
   type: article
-  title: "NakedAgent: A Zero-Dependency Coding Agent Architecture via Standard-Library Primitives and Provable Replay"
+  title: "NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay"
   authors:
     - given-names: Reuben
       family-names: Bowlby
       orcid: "https://orcid.org/0009-0002-5620-1103"
-      affiliation: "HUMMBL, LLC"
+      affiliation: "HUMMBL"
   year: 2026
-  publisher: "Zenodo"
-  notes: "Preprint published on Zenodo. Software repository: https://github.com/hummbl-io/nakedagent"
+  notes: "Living manuscript in paper/; no DOI has been assigned to the revised manuscript. Historical archival deposit: https://doi.org/10.5281/zenodo.23001340. Software repository: https://github.com/hummbl-io/nakedagent"

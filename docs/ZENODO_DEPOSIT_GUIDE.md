@@ -1,5 +1,7 @@
 # Zenodo Deposit Guide — NakedAgent Research Paper
 
+> **Historical deposit material — do not copy/paste for the revised living manuscript.** The title and abstract below contain claims narrowed after external review, including stronger replay, non-repudiation, supply-chain, and benchmark language. See `paper/README.md` and `paper/nakedagent_paper.tex` for current claim scope.
+
 This guide outlines the exact, paste-ready procedure for publishing the **NakedAgent** preprint and software release to [Zenodo](https://zenodo.org).
 
 ---

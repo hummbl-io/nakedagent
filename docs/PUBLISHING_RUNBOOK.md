@@ -15,7 +15,12 @@ Before releasing:
    ```bash
    python -m unittest discover -s tests -v
    ```
-3. **Clean Build**: Distribution packages (`.tar.gz` and `.whl`) build with zero warnings:
+3. **Paper Evidence Manifest**: The checked-in manifest matches `nakedagent/**/*.py` and `pyproject.toml`:
+   ```bash
+   python paper/check_claims.py
+   ```
+   After any intentional runtime source change, regenerate it with `python paper/check_claims.py --write-manifest` and review the manifest diff as part of the source review.
+4. **Clean Build**: Distribution packages (`.tar.gz` and `.whl`) build with zero warnings:
    ```bash
    python -m build
    ```
@@ -42,19 +47,20 @@ Once merged to `main`:
 ```bash
 git checkout main
 git pull origin main
-git tag -s v0.1.0 -m "Release v0.1.0: Zero-dependency coding agent foundation"
-git push origin v0.1.0
+git tag -s v0.2.0 -m "Release v0.2.0: Zero-dependency coding agent foundation"
+git push origin v0.2.0
 ```
 
 ### Step 3: Automated Workflow Execution
 The `.github/workflows/publish-pypi.yml` workflow will automatically:
-1. Verify the tag matches `pyproject.toml` version `0.1.0`.
-2. Run the full unit test suite.
-3. Build the source distribution (`sdist`) and wheel (`bdist_wheel`).
-4. Validate zero runtime dependencies.
-5. Publish directly to PyPI via OIDC.
-6. Generate SHA-256 checksums.
-7. Create a GitHub Release attaching the wheel, sdist, and checksums.
+1. Verify the tag matches `pyproject.toml` version `0.2.0`.
+2. Validate the checked-in paper evidence manifest before tests, build, or publication.
+3. Run the full unit test suite.
+4. Build the source distribution (`sdist`) and wheel (`bdist_wheel`).
+5. Validate zero runtime dependencies.
+6. Publish directly to PyPI via OIDC.
+7. Generate SHA-256 checksums.
+8. Create a GitHub Release attaching the wheel, sdist, and checksums.
 
 ---
 
@@ -85,4 +91,18 @@ nakedagent --help
 
 # Verify module execution
 python -m nakedagent --help
+```
+
+**Isolation warning**: run these verification commands from a neutral working
+directory — never from the repository root. Python prepends the current
+directory to `sys.path`, so running from the repo root makes `import nakedagent`
+resolve to the working tree instead of the installed package, which silently
+invalidates the verification (observed in practice during the v0.2.0 release).
+Either `cd` to a neutral directory first or use `python -I` (isolated mode).
+Always print the resolved module path as proof:
+
+```bash
+python -c "import nakedagent; print(nakedagent.__file__)"
+# MUST show a site-packages path inside the clean environment,
+# NOT a path inside the repository working tree.
 ```
