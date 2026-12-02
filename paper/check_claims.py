@@ -59,8 +59,10 @@ def write_manifest(path: Path = MANIFEST_PATH, root: Path = ROOT) -> None:
 
 def load_manifest(path: Path = MANIFEST_PATH) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("version") != MANIFEST_VERSION or not isinstance(data.get("files"), dict):
+    if not isinstance(data, dict) or data.get("version") != MANIFEST_VERSION or not isinstance(data.get("files"), dict):
         raise ValueError(f"unsupported evidence manifest schema: {path}")
+    if data.get("snapshot") != MANIFEST_SNAPSHOT:
+        raise ValueError(f"unexpected evidence manifest snapshot: {path}")
     return data
 
 
@@ -68,6 +70,8 @@ def compare_source_manifest(root: Path, manifest: dict) -> tuple[dict, list[str]
     expected = manifest["files"]
     current = {}
     for path in source_paths(root):
+        if not path.is_file():
+            continue
         relative = path.relative_to(root).as_posix()
         current[relative] = sha256_lf(path)
 
@@ -190,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
                                    tools={"probe": stub_tool}, llm_fn=stub_model,
                                    max_steps=budget)
             dispatch_counts[str(budget)] = len(calls)
-            assert state.step_count == budget and state.is_terminal
+            checks[f"budget_{budget}_step_count_terminal"] = state.step_count == budget and state.is_terminal
         checks["budget_2_dispatches_0_budget_3_dispatches_1"] = dispatch_counts == {"2": 0, "3": 1}
 
     if not all(checks.values()):
@@ -203,6 +207,9 @@ def main(argv: list[str] | None = None) -> int:
         "scope": "synthetic checks; no provider, plugin, shell tool, or benchmark run",
         "external_static_imports": external_imports,
         "source": source_matches,
+        "missing": missing,
+        "unexpected": unexpected,
+        "mismatched": mismatched,
         "checks": checks,
         "failures": failures,
         "interpretation": "The content-hash manifest delimits the inspected source snapshot. Expected coherent-rewrite and orphan-result acceptance delimit the verifier; they are not authenticated execution evidence.",

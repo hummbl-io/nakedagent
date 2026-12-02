@@ -1,6 +1,9 @@
 import importlib.util
+import io
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +19,45 @@ class TestPaperEvidenceManifest(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertEqual(unexpected, [])
         self.assertEqual(mismatched, [])
+
+    def test_load_manifest_rejects_non_object_and_wrong_snapshot(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "manifest.json"
+            path.write_text("[]\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                check_claims.load_manifest(path)
+
+            path.write_text(json.dumps({
+                "version": check_claims.MANIFEST_VERSION,
+                "snapshot": "wrong-snapshot",
+                "files": {},
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                check_claims.load_manifest(path)
+
+    def test_missing_pyproject_is_structured_not_a_hashing_exception(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package = root / "nakedagent"
+            package.mkdir()
+            (package / "a.py").write_text("VALUE = 1\n", encoding="utf-8")
+            manifest = {"files": {"pyproject.toml": "0" * 64}}
+            _matches, missing, unexpected, mismatched = check_claims.compare_source_manifest(root, manifest)
+            self.assertEqual(missing, ["pyproject.toml"])
+            self.assertEqual(unexpected, ["nakedagent/a.py"])
+            self.assertEqual(mismatched, [])
+
+    def test_main_reports_structured_manifest_sets_and_budget_predicates(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            status = check_claims.main([])
+        report = json.loads(output.getvalue())
+        self.assertEqual(status, 0)
+        self.assertEqual(report["missing"], [])
+        self.assertEqual(report["unexpected"], [])
+        self.assertEqual(report["mismatched"], [])
+        self.assertTrue(report["checks"]["budget_2_step_count_terminal"])
+        self.assertTrue(report["checks"]["budget_3_step_count_terminal"])
 
     def test_compare_detects_mismatch_and_unexpected_source(self):
         with tempfile.TemporaryDirectory() as temp:

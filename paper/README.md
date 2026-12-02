@@ -22,11 +22,11 @@ Historical renderings and submission material contain claims narrowed in the liv
 
 ## Source-to-claim map
 
-All paths below refer to the checked-in evidence manifest. The claim checker rejects runtime source whose LF-normalized SHA-256 differs from that manifest, without requiring any pull-request branch commit to remain in Git ancestry. After an intentional runtime source change, regenerate the manifest with `python paper/check_claims.py --write-manifest` and review the resulting manifest diff as part of the source review.
+The checked-in evidence manifest inventories `nakedagent/**/*.py` and `pyproject.toml`. Paths in those groups below are covered by the manifest hash check; `spec/SPEC.md` and `bench/` entries are supporting sources outside that hash guarantee. The claim checker rejects runtime source whose LF-normalized SHA-256 differs from the manifest, without requiring any pull-request branch commit to remain in Git ancestry. After an intentional runtime source change, regenerate the manifest with `python paper/check_claims.py --write-manifest` and review the resulting manifest diff as part of the source review.
 
 | Claim | Source | What it does not establish |
 |---|---|---|
-| No declared third-party Python runtime packages | `pyproject.toml`; static imports in `nakedagent/*.py` | No build requirements, no interpreter/provider risk, or dependency-free plugins |
+| No declared third-party Python runtime packages | `pyproject.toml`; static imports in `nakedagent/**/*.py` | No build requirements, no interpreter/provider risk, or dependency-free plugins |
 | Ordered, nesting-aware fenced-call parsing | `nakedagent/toolcall.py`; `spec/SPEC.md` | Superior model compliance or injection resistance |
 | File and shell tool behavior | `nakedagent/tools.py` | Atomic writes, universal path isolation, or safe semantics for every allowed program |
 | Registry substitution updates prompt examples | `nakedagent/plugins.py`, `nakedagent/loop.py` | Plugin sandboxing or correctness of `.usage` text |

@@ -6,7 +6,7 @@
     "nakedagent/driver.py": "39e82228bf39a9190e6388cb376bbdf6cc93d7736b01a82fbd6aaf5a1e8015b4",
     "nakedagent/eventlog.py": "e1c06c094c0e92912bbb98d51bb91edad0f8b29df1a27e4a70809cfb23fa31b6",
     "nakedagent/functional.py": "e5789d48df98aa7fd296eebd13b564471988c471bd47d2b9f0de2565b63321f0",
-    "nakedagent/llm.py": "a79483dfeb17f083f09fd884ae9f17245e228e85552009d8f9ffa423bcce9ef6",
+    "nakedagent/llm.py": "7d978aed873966b099b18a435ca7299c8cb94f346f65b6a49fe379877de9862e",
     "nakedagent/loop.py": "20c85f8468a46b819aa3830c9d28648d91f58111e6e3cdd06d35b4a628c239ae",
     "nakedagent/mcp.py": "bd33e0ac2feb1dbec7e8f75a7206eed3e36d42ea40f351480e3376acd98ab2fc",
     "nakedagent/migrate_log.py": "63607c27fc300ba447e90442bf46a3c21c14f42adf07cbd0f6d09d0f1d9ff3a6",

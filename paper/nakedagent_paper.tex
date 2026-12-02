@@ -30,7 +30,7 @@ The package metadata says version 0.2.0, while the current event-log schema is v
 
 \section{Architecture and effect boundaries}
 \subsection{Dependency scope}
-Let $D_P$ be the third-party Python packages required by the foundation runtime, excluding plugins and external services. The pinned \texttt{pyproject.toml} declares $D_P=\varnothing$. The companion script statically enumerates absolute imports in \texttt{nakedagent/*.py} and checks them against the executing interpreter's standard-library module inventory. This supports the package-level claim, not a complete software bill of materials or a guarantee about dynamically imported plugins.
+Let $D_P$ be the third-party Python packages required by the foundation runtime, excluding plugins and external services. The pinned \texttt{pyproject.toml} declares $D_P=\varnothing$. The companion script statically enumerates absolute imports in \texttt{nakedagent/**/*.py} and checks them against the executing interpreter's standard-library module inventory. This supports the package-level claim, not a complete software bill of materials or a guarantee about dynamically imported plugins.
 
 The provider adapter in \texttt{llm.py} uses \texttt{urllib.request} for Ollama's \texttt{/api/chat} and an OpenAI-compatible chat endpoint. API keys are obtained from a named environment variable. The Ollama default is \texttt{http://localhost:11434}; HTTP over loopback is still network communication, and the configurable host can point elsewhere. Compatibility with every server advertising a similar API is not established. The source supports incremental response parsing through the \texttt{stream} argument, so absence of a rich terminal framework is not absence of streaming transport.
 

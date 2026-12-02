@@ -120,6 +120,13 @@ class TestTemperature(unittest.TestCase):
                 chat([], "model", host="http://localhost:11434", temperature=value)
         mock_urlopen.assert_not_called()
 
+    @patch("urllib.request.urlopen")
+    def test_temperature_rejects_boolean_before_request(self, mock_urlopen):
+        for value in (True, False):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                chat([], "model", host="http://localhost:11434", temperature=value)
+        mock_urlopen.assert_not_called()
+
 
 class TestOpenAICompatible(unittest.TestCase):
     """Regression for issue #5: the squash-merge of #1 reverted #4 and left

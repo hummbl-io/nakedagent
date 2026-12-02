@@ -125,8 +125,8 @@ def chat(
     """
     if api not in APIS:
         raise LLMError(f"--api must be one of {', '.join(APIS)}, got: {api!r}")
-    if temperature is not None and not math.isfinite(temperature):
-        raise ValueError("temperature must be finite")
+    if temperature is not None and (isinstance(temperature, bool) or not math.isfinite(temperature)):
+        raise ValueError("temperature must be a finite number")
     parsed = urllib.parse.urlparse(host)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         # `urllib` will happily open file:// and other schemes; --host is a
