@@ -9,7 +9,7 @@ The repository-recorded historical DOI is [10.5281/zenodo.23001340](https://doi.
 | File | Status |
 |---|---|
 | `nakedagent_paper.tex`, `references.bib` | Current review source; changes include substantive corrections to earlier claims |
-| `check_claims.py` | New offline source inventory and eight synthetic checks; no model or real tool execution |
+| `check_claims.py` | New offline source inventory and ten synthetic checks; no model or real tool execution |
 | `evidence-manifest-v0.2.0.json` | LF-normalized SHA-256 source inventory checked by `check_claims.py`; content-addressed rather than Git-commit-dependent |
 | [nakedagent.notebook.md](nakedagent.notebook.md) | Post-hoc audit record and prospective evaluation plan |
 | `nakedagent_paper.pdf`, `nakedagent_paper.html`, `nakedagent_paper.bbl` | Preserved historical renderings; **do not describe the revised manuscript** |

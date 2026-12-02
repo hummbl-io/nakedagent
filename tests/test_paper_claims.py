@@ -1,6 +1,8 @@
 import importlib.util
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -30,6 +32,22 @@ class TestPaperEvidenceManifest(unittest.TestCase):
             path.write_text(json.dumps({
                 "version": check_claims.MANIFEST_VERSION,
                 "snapshot": "wrong-snapshot",
+                "files": {"pyproject.toml": "0" * 64},
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                check_claims.load_manifest(path)
+
+            path.write_text(json.dumps({
+                "version": True,
+                "snapshot": check_claims.MANIFEST_SNAPSHOT,
+                "files": {"pyproject.toml": "0" * 64},
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                check_claims.load_manifest(path)
+
+            path.write_text(json.dumps({
+                "version": check_claims.MANIFEST_VERSION,
+                "snapshot": check_claims.MANIFEST_SNAPSHOT,
                 "files": {},
             }), encoding="utf-8")
             with self.assertRaises(ValueError):
@@ -58,6 +76,36 @@ class TestPaperEvidenceManifest(unittest.TestCase):
         self.assertEqual(report["mismatched"], [])
         self.assertTrue(report["checks"]["budget_2_step_count_terminal"])
         self.assertTrue(report["checks"]["budget_3_step_count_terminal"])
+
+    def test_source_drift_returns_structured_json_before_runtime_import_or_parse(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package = root / "nakedagent"
+            package.mkdir()
+            (package / "a.py").write_text("VALUE = 1\n", encoding="utf-8")
+            (root / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
+            paper = root / "paper"
+            paper.mkdir()
+            checker = paper / "check_claims.py"
+            checker.write_text((ROOT / "paper" / "check_claims.py").read_text(encoding="utf-8"), encoding="utf-8")
+            manifest = check_claims.build_manifest(root)
+            (paper / "evidence-manifest-v0.2.0.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            (package / "a.py").write_text("def broken(:\n", encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, str(checker)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=False,
+            )
+
+            self.assertEqual(completed.returncode, 1, completed.stderr)
+            report = json.loads(completed.stdout)
+            self.assertEqual(report["mismatched"], ["nakedagent/a.py"])
+            self.assertEqual(report["checks"], {})
+            self.assertIn("source differs from evidence manifest", report["failures"][0])
 
     def test_compare_detects_mismatch_and_unexpected_source(self):
         with tempfile.TemporaryDirectory() as temp:
