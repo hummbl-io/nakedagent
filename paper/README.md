@@ -13,10 +13,11 @@ The repository-recorded historical DOI is [10.5281/zenodo.23001340](https://doi.
 | [nakedagent.notebook.md](nakedagent.notebook.md) | Post-hoc audit record and prospective evaluation plan |
 | `nakedagent_paper.pdf`, `nakedagent_paper.html`, `nakedagent_paper.bbl` | Preserved historical renderings; **do not describe the revised manuscript** |
 | `NakedAgent_arxiv_bundle.tar.gz` | Preserved historical source bundle; not regenerated |
-| `.zenodo.json`, `TechRxiv_SSRN_Submission_Dossier.md` | Historical deposit/submission material; not approved metadata for this revision |
+| `.zenodo.json` | Working metadata draft for the living manuscript; not deposited or approved |
+| `TechRxiv_SSRN_Submission_Dossier.md` | Historical submission material; not approved metadata for this revision |
 | `ARCANA_PEER_REVIEW_SYNTHESIS.md` | Historical review record; its verdict does not apply to the new source |
 
-Historical metadata and renderings contain claims narrowed in the living manuscript, including non-repudiation, supply-chain elimination and execution proof. Do not use them to submit the new version. A future release needs consistent new renderings, reviewed metadata and a complete source/check archive. The original artifacts remain unchanged so the correction is traceable.
+Historical renderings and submission material contain claims narrowed in the living manuscript, including non-repudiation, supply-chain elimination and execution proof. Do not use them to submit the new version. A future release needs consistent new renderings, reviewed metadata and a complete source/check archive. The original artifacts remain unchanged so the correction is traceable.
 
 ## Source-to-claim map
 

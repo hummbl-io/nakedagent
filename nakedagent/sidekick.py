@@ -1,11 +1,11 @@
 """NakedAgent Sidekick: Ultra-lightweight, functional, governed coding agent harness.
 
 Combines:
-1. Provable Mealy state machine & Merkle execution stream (functional.py).
+1. Deterministic Mealy state machine and hash-linked event stream (functional.py).
 2. Pluggable model providers (Ollama, OpenRouter/Jev, CLI headless SWE-2 Max, mock/callable).
 3. Zero-dependency Model Context Protocol (MCP) tool bridge (mcp.py).
 4. Pre-execution Noul micro-adjudication and safety tripwires.
-5. Deterministic replay and cryptographic auditability.
+5. Deterministic replay and tamper-evident auditability.
 
 All implemented using pure Python standard library (zero third-party dependencies).
 """

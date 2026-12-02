@@ -2,6 +2,8 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23001340.svg)](https://doi.org/10.5281/zenodo.23001340)
 
+Archival preprint DOI — not peer review, independent validation, or a DOI for the revised living manuscript.
+
 A coding agent with **no third-party Python runtime dependencies**.
 The agent uses Python 3.10+ and its standard library. Live coding sessions
 also need a model service, such as Ollama.
@@ -108,7 +110,7 @@ allowlist, all non-interactive shell commands are blocked.
 No `pip install` step. That's not an oversight — `nakedagent/` only imports
 the standard library, so running it in place works.
 
-## Provable execution: event log + replay
+## Tamper-evident event log + replay
 
 One-shot runs can go through the functional lane — the agent is a pure Mealy
 machine (`functional.agent_reducer`: `(state, event) -> (state, actions)`),
@@ -120,8 +122,10 @@ python -m nakedagent "add a .gitignore" --event-log run.jsonl
 ```
 
 Each logged event carries the Merkle state hash *after* that transition, so
-the trace is a tamper-evident receipt. Replay reconstructs the run with zero
-model calls and verifies the whole chain:
+the trace is a tamper-evident receipt. It detects stale or inconsistent edits
+to that record; it does not authenticate who wrote it, prove external tool
+effects occurred, or prevent a coherent rewrite. Replay reconstructs the run
+with zero model calls and verifies the whole chain:
 
 ```bash
 python -m nakedagent.replay run.jsonl
@@ -131,7 +135,7 @@ python -m nakedagent.replay run.jsonl
 ## Status
 
 MVP. Two wire formats (Ollama native + OpenAI-compatible), four foundation
-tools, no streaming. The plugin
+tools, no streaming UI. The plugin
 seam is the one extension surface — see [`DOCTRINE.md`](DOCTRINE.md).
 Went through two independent peer reviews (headless GLM-5.2, and a
 separately-running devin session, both 2026-09-09) before this first push —
@@ -143,7 +147,7 @@ still genuinely not here and why.
 
 If you use nakedagent in academic research or want to study its architecture, please cite our research paper:
 
-> Reuben Bowlby, **"NakedAgent: A Zero-Dependency Coding Agent Architecture via Standard-Library Primitives and Provable Replay"**, HUMMBL Research, Zenodo Preprint, 2026.
+> Reuben Bowlby, **"NakedAgent: Standard-Library Coding Agents with Explicit Effect Boundaries and Offline Replay"**, living manuscript in [`paper/`](paper/), 2026. The earlier Zenodo deposit is archival and does not reflect the revised claim scope.
 
 Preprint PDF and LaTeX sources are available under [`paper/`](paper/). For machine-readable citation metadata, see [`CITATION.cff`](CITATION.cff).
 

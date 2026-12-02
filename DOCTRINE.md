@@ -27,8 +27,9 @@ call with two wire formats (Ollama by default, plus the OpenAI-compatible
 shape for models too large to run locally), and the standard library.
 Nothing else. This is not
 minimalism for its own sake — it is the load-bearing constraint that gives
-the project its reason to exist: no supply chain, because there is no
-supply. `urllib` + `json` + `subprocess` + `re` are enough to drive a local
+the project its reason to exist: no third-party package supply chain in the
+foundation, because there are no third-party packages. `urllib` + `json` +
+`subprocess` + `re` are enough to drive a local
 model through a working tool-use loop.
 
 Capability that does not serve *every* user does not belong in the
