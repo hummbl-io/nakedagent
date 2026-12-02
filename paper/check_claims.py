@@ -23,7 +23,7 @@ from nakedagent.eventlog import open_log
 from nakedagent.functional import AgentEvent, AgentState, agent_reducer
 from nakedagent.replay import verify
 
-BASELINE = "0c96f1a8adac035b9d204ebc78c5eb4175c13685"
+BASELINE = "714b92c6b556fa61b804f2f39d03452568842d42"
 
 
 def make_log(path: Path, events: list[AgentEvent]) -> str:
@@ -64,8 +64,12 @@ def main() -> int:
                 elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                     imports.add(node.module.split(".")[0])
     external_imports = sorted(imports - sys.stdlib_module_names - {"nakedagent"})
-    assert not external_imports, external_imports
-    assert all(item["matches_baseline"] for item in source_matches.values())
+    failures: list[str] = []
+    if external_imports:
+        failures.append("external static imports: " + ",".join(external_imports))
+    mismatched = sorted(path for path, item in source_matches.items() if not item["matches_baseline"])
+    if mismatched:
+        failures.append("source differs from pinned baseline: " + ",".join(mismatched))
 
     events = [AgentEvent("USER_INPUT", "Hello"),
               AgentEvent("MODEL_REPLY", "Hello back"),
@@ -116,7 +120,8 @@ def main() -> int:
             assert state.step_count == budget and state.is_terminal
         checks["budget_2_dispatches_0_budget_3_dispatches_1"] = dispatch_counts == {"2": 0, "3": 1}
 
-    assert all(checks.values()), checks
+    if not all(checks.values()):
+        failures.append("synthetic replay checks failed")
     report = {
         "baseline": BASELINE,
         "python": sys.version.split()[0],
@@ -125,10 +130,11 @@ def main() -> int:
         "external_static_imports": external_imports,
         "source": source_matches,
         "checks": checks,
+        "failures": failures,
         "interpretation": "Expected coherent-rewrite and orphan-result acceptance delimit the verifier; they are not authenticated execution evidence.",
     }
     print(json.dumps(report, indent=2))
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

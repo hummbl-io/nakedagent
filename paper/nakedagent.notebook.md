@@ -2,7 +2,7 @@
 
 ## Provenance
 
-This is a **post-hoc source audit**, begun October 10, 2026. It is not the notebook of the September 14 pilot and not a preregistration. The baseline is `0c96f1a8adac035b9d204ebc78c5eb4175c13685`. Runtime code and archived paper artifacts are preserved.
+This is a **post-hoc source audit**, begun October 10, 2026. It is not the notebook of the September 14 pilot and not a preregistration. The original audit baseline was `0c96f1a8adac035b9d204ebc78c5eb4175c13685`. On December 2, 2026, the living-manuscript evidence boundary advanced to `714b92c6b556fa61b804f2f39d03452568842d42`; the October observations below remain observations of the earlier baseline. Runtime code and archived paper artifacts are preserved.
 
 Question: which architectural and replay claims are supported by the current source, and what can be reproduced without a model service or unavailable pilot logs?
 
@@ -14,7 +14,7 @@ Question: which architectural and replay claims are supported by the current sou
 4. Corrected replay's claim to internal consistency. Rehashing a complete modified transcript is possible; a reported TOOL_RESULT needs no matched pending request. Neither authenticated origin nor tool-effect truth follows from a PASS result.
 5. Corrected atomic-write, numbered-read, single-regex parser and universal read-only claims. Disabling shell/write leaves patch active. Even disabling all three mutating built-ins does not constrain arbitrary plugin imports.
 6. Preserved the pilot's useful debugging sequence while identifying C1/C2 as invalid harness configurations. The narrative reports C3 zero of three resolved and seven regressions on one patch; no raw trajectories or test output are tracked at the baseline. The manuscript does not claim those results were reproduced or establish a local-model capability ceiling.
-7. Preserved historical PDF, HTML, BBL, bundle, submission dossier and Zenodo metadata. Added an explicit distinction from the living TeX. No submission, deposit update or DOI minting occurred.
+7. Preserved historical PDF, HTML, BBL, bundle, submission dossier and deposit guide. Added an explicit distinction from the living TeX. `paper/.zenodo.json` is now a clearly marked working metadata draft, not a preserved immutable deposit artifact. No submission, deposit update or DOI minting occurred.
 
 ## Primary-source checks
 
