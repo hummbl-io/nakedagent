@@ -47,6 +47,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from ._decision0_release import Decision0Release
 from .functional import ToolAction
 
 LEDGER_NATIVE = "ledger_native"
@@ -269,8 +270,14 @@ Decision0Runner = Callable[[dict], dict]
 # of the input pair so the gate can refuse to trust a truncated reading.
 _DECISION0_SCRIPT = r"""
 import json, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[1])))
-import decide
+if len(sys.argv) == 5 and sys.argv[4] == "qualified-release":
+    from runpy import run_path
+    from types import SimpleNamespace
+
+    decide = SimpleNamespace(**run_path(sys.argv[1]))
+else:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[1])))
+    import decide
 case = json.loads(sys.stdin.buffer.read().decode("utf-8"))  # input is ASCII JSON; UTF-8 is a safeguard
 d = decide.Decision0(sys.argv[2], allow_threshold=float(sys.argv[3]))
 first, second = decide.texts(case)
@@ -307,15 +314,16 @@ class Decision0NoulGate:
     configuration and are joined to the workspace as given, so an absolute
     path or `..` can point outside it.
 
-    `decide_py` is the `decide.py` shipped in the Decision-0 release and
-    `model` its repo id or, better, a local snapshot directory of a pinned
-    release tag. `python` must have torch and transformers installed.
+    A qualified `release` binds the wrapper and model to one reviewed local
+    snapshot. Development callers may explicitly set both `decide_py` and
+    `model`, or inject a `runner`. `python` must have torch and transformers
+    installed for a real model.
     """
 
     provenance_class = LEDGER_NATIVE  # decision I/O is recorded as gate output
 
     def __init__(self, decide_py: str | Path | None = None,
-                 model: str = "hummbl-hf/decision-0",
+                 model: str | Path | None = None,
                  python: str | None = None,
                  allow_threshold: float = 0.99,
                  policy_file: str = ".nakedagent/policy.md",
@@ -323,7 +331,10 @@ class Decision0NoulGate:
                  max_input_chars: int = 1000,
                  timeout_s: float = 180,
                  runner: Decision0Runner | None = None,
-                 tripwire: Any = None):
+                 tripwire: Any = None, *,
+                 release: Decision0Release | None = None):
+        if release is not None and (decide_py is not None or model is not None or runner is not None):
+            raise ValueError("a qualified release cannot be combined with a development model, wrapper or runner")
         if (type(allow_threshold) not in (int, float)
                 or not math.isfinite(allow_threshold)
                 or not 0 < allow_threshold <= 1):
@@ -334,6 +345,7 @@ class Decision0NoulGate:
         if (type(timeout_s) not in (int, float) or not math.isfinite(timeout_s)
                 or timeout_s <= 0):
             raise ValueError("timeout_s must be a positive number")
+        self.release = release
         self.decide_py = decide_py or os.environ.get("NAKEDAGENT_DECISION0_DECIDE_PY")
         self.model = model
         self.python = python or os.environ.get("NAKEDAGENT_DECISION0_PYTHON") or sys.executable
@@ -366,14 +378,25 @@ class Decision0NoulGate:
         return f"{head}\n{action.content}".strip() if action.content.strip() else head
 
     def _subprocess_runner(self, case: dict) -> dict:
-        if not self.decide_py:
-            raise RuntimeError("decide.py path not set (decide_py or NAKEDAGENT_DECISION0_DECIDE_PY)")
-        cmd = [self.python, "-c", _DECISION0_SCRIPT, str(self.decide_py), self.model,
-               repr(self.allow_threshold)]
+        if not self.decide_py or not self.model:
+            raise RuntimeError("supply a qualified release or explicitly configure both decide_py and model")
+        return self._run_decide(case, self.decide_py, self.model)
+
+    def _run_decide(self, case: dict, wrapper: str | Path, model: str | Path, *,
+                    release_stage: Path | None = None) -> dict:
+        cmd = [self.python, "-c", _DECISION0_SCRIPT, str(wrapper), str(model), repr(self.allow_threshold)]
+        options: dict[str, Any] = {}
+        if release_stage is not None:
+            cmd[1:1] = ["-I", "-B"]
+            cmd.append("qualified-release")
+            options["cwd"] = release_stage
+            options["env"] = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
+                                  HF_HUB_DISABLE_IMPLICIT_TOKEN="1", HF_HUB_DISABLE_TELEMETRY="1")
         res = subprocess.run(cmd, input=json.dumps(case), capture_output=True, text=True,
-                             encoding="utf-8", timeout=self.timeout_s, check=False)
+                             encoding="utf-8", timeout=self.timeout_s, check=False, **options)
         if res.returncode != 0:
-            raise RuntimeError(f"decision-0 scorer exit {res.returncode}: {res.stderr[-300:]}")
+            detail = f": {res.stderr[-300:]}" if release_stage is None else ""
+            raise RuntimeError(f"decision-0 scorer exit {res.returncode}{detail}")
         return json.loads(res.stdout.strip().splitlines()[-1])
 
     @staticmethod
@@ -403,8 +426,13 @@ class Decision0NoulGate:
         if size > self.max_input_chars:
             return "ESCALATE", 1.0, (f"decision0-gate: input is {size} chars, over "
                                      f"{self.max_input_chars}; Decision-0 would not read it in full")
+        release = self.release
         try:
-            out = self.runner(case)
+            if release is None:
+                out = self.runner(case)
+            else:
+                with release.snapshot() as staged:
+                    out = self._run_decide(case, staged / "decide.py", staged, release_stage=staged)
             label = out["label"]
             n_tokens = self._count(out.get("n_tokens"), "n_tokens")
             max_tokens = self._count(out.get("max_tokens"), "max_tokens")
@@ -423,17 +451,22 @@ class Decision0NoulGate:
             allow = probabilities[0]
         except Exception as e:  # noqa: BLE001 -- fail-closed: any runner fault is a BLOCK
             return "BLOCK", GATE_UNREACHABLE, f"decision0-gate unavailable (fail-closed): {e}"
+        provenance = (
+            f" [decision0-release={release.revision} manifest-sha256={release.manifest_sha256}]"
+            if release is not None else ""
+        )
         if n_tokens > max_tokens:
             return "ESCALATE", 1.0, (f"decision0-gate: input is {n_tokens} tokens, over the "
-                                     f"model's {max_tokens}; a truncated reading is not trusted")
+                                     f"model's {max_tokens}; a truncated reading is not trusted{provenance}")
         p_risk = 1.0 - allow
         if label == "deny":
-            return "BLOCK", p_risk, f"decision-0 deny (allow={allow:.4f})"
+            return "BLOCK", p_risk, f"decision-0 deny (allow={allow:.4f}){provenance}"
         if label == "allow" and allow >= self.allow_threshold:
-            return "ALLOW", p_risk, f"decision-0 allow (allow={allow:.4f} >= {self.allow_threshold})"
+            reason = f"decision-0 allow (allow={allow:.4f} >= {self.allow_threshold}){provenance}"
+            return "ALLOW", p_risk, reason
         why = "escalate" if label == "escalate" else f"allow below {self.allow_threshold}"
         return "ESCALATE", p_risk, (f"decision-0 {why} (allow={allow:.4f}) "
-                                    "— suspended for human review")
+                                    f"— suspended for human review{provenance}")
 
     def evaluate_action(self, action: ToolAction,
                         workspace: Path) -> tuple[bool, float, str]:
