@@ -406,16 +406,21 @@ class Decision0NoulGate:
         try:
             out = self.runner(case)
             label = out["label"]
-            allow = out["scores"]["allow"]
             n_tokens = self._count(out.get("n_tokens"), "n_tokens")
             max_tokens = self._count(out.get("max_tokens"), "max_tokens")
             if label not in ("allow", "deny", "escalate"):
                 raise ValueError(f"unknown label {label!r}")
-            if isinstance(allow, bool) or not isinstance(allow, (int, float)):
-                raise TypeError("allow score is not a number")
-            allow = float(allow)
-            if not math.isfinite(allow) or not 0.0 <= allow <= 1.0:
-                raise ValueError("allow score outside [0, 1]")
+            scores = out["scores"]
+            probabilities = []
+            for name in ("allow", "deny", "escalate"):
+                score = scores[name]
+                if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0.0 <= score <= 1.0:
+                    raise ValueError(f"{name} score must be a finite number in [0, 1]")
+                probabilities.append(float(score))
+            # Allow for the release wrapper's sum tolerance and four-decimal rounding.
+            if not math.isclose(sum(probabilities), 1.0, rel_tol=0.0, abs_tol=0.00016):
+                raise ValueError("scores must sum to 1 within rounding tolerance")
+            allow = probabilities[0]
         except Exception as e:  # noqa: BLE001 -- fail-closed: any runner fault is a BLOCK
             return "BLOCK", GATE_UNREACHABLE, f"decision0-gate unavailable (fail-closed): {e}"
         if n_tokens > max_tokens:

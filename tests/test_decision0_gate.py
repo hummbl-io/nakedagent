@@ -18,7 +18,9 @@ POLICY = "Agents may read files in the workspace. Deleting files needs a ticket.
 
 
 def reply(label: str, allow: float, n_tokens: int = 60) -> dict:
-    return {"label": label, "reason": "fixture", "scores": {"allow": allow, "deny": 0.0, "escalate": 0.0},
+    scores = {"allow": allow, "deny": 0.0, "escalate": 0.0}
+    scores["deny" if label == "deny" else "escalate"] = 1.0 - allow
+    return {"label": label, "reason": "fixture", "scores": scores,
             "n_tokens": n_tokens, "max_tokens": 192}
 
 
@@ -112,6 +114,30 @@ class Decision0GateTests(unittest.TestCase):
                     json.JSONDecodeError("bad", "", 0)):
             with self.subTest(err=type(err).__name__):
                 self.assertEqual(self.route(Recorder(raises=err))[:2], ("BLOCK", draft.GATE_UNREACHABLE))
+
+    def test_runner_requires_complete_normalized_probabilities(self):
+        for scores in (
+            {"allow": 0.999},
+            {"allow": 0.999, "deny": 0.001},
+            {"allow": 0.999, "deny": float("nan"), "escalate": 0.001},
+            {"allow": 0.999, "deny": 0.0, "escalate": "0.001"},
+            {"allow": 0.999, "deny": 0.0, "escalate": False},
+            {"allow": 0.999, "deny": 0.005, "escalate": -0.004},
+            {"allow": 0.999, "deny": 1.001, "escalate": 0.0},
+            {"allow": 0.999, "deny": 0.1, "escalate": 0.1},
+        ):
+            with self.subTest(scores=scores):
+                out = {**reply("allow", 0.999), "scores": scores}
+                self.assertEqual(self.route(Recorder(out))[:2], ("BLOCK", draft.GATE_UNREACHABLE))
+
+    def test_accepts_four_decimal_release_rounding(self):
+        for scores in (
+            {"allow": 0.99, "deny": 0.0049, "escalate": 0.005},
+            {"allow": 0.9901, "deny": 0.005, "escalate": 0.005},
+        ):
+            with self.subTest(scores=scores):
+                out = {**reply("allow", scores["allow"]), "scores": scores}
+                self.assertEqual(self.route(Recorder(out))[0], "ALLOW")
 
     def test_invalid_config_rejected(self):
         for kw in ({"allow_threshold": 0}, {"allow_threshold": 1.1}, {"allow_threshold": float("nan")},

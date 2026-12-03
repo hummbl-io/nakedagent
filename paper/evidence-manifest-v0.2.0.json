@@ -11,7 +11,7 @@
     "nakedagent/mcp.py": "bd33e0ac2feb1dbec7e8f75a7206eed3e36d42ea40f351480e3376acd98ab2fc",
     "nakedagent/migrate_log.py": "63607c27fc300ba447e90442bf46a3c21c14f42adf07cbd0f6d09d0f1d9ff3a6",
     "nakedagent/plugins.py": "a34316394428fe222a42fa6e75e7635e43c1999164e5f5002c3d1dddb56eb548",
-    "nakedagent/providers_draft.py": "dd5c8f2fd8eabf06d98142dd7f69607936675dbf44a460e21ff439d7409ef96f",
+    "nakedagent/providers_draft.py": "d1962118f67a2eeed0c44ea99456750bad1c228eff481aa6a3751704305b0246",
     "nakedagent/replay.py": "d149592ed42e161bae515941eb45a9696275f3531ab557a5dd7d56a4fed6eb33",
     "nakedagent/sidekick.py": "eaf7a4e74bf611d7588ed7de861518f46513a77e6118121373d1af045167057a",
     "nakedagent/toolcall.py": "c620d9841f2cf54d05f9b15380b3dfca4129390e3b75cd2e58b213affeae94f1",
