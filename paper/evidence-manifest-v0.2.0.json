@@ -8,7 +8,7 @@
     "nakedagent/functional.py": "e5789d48df98aa7fd296eebd13b564471988c471bd47d2b9f0de2565b63321f0",
     "nakedagent/llm.py": "7d978aed873966b099b18a435ca7299c8cb94f346f65b6a49fe379877de9862e",
     "nakedagent/loop.py": "20c85f8468a46b819aa3830c9d28648d91f58111e6e3cdd06d35b4a628c239ae",
-    "nakedagent/mcp.py": "bd33e0ac2feb1dbec7e8f75a7206eed3e36d42ea40f351480e3376acd98ab2fc",
+    "nakedagent/mcp.py": "484bb4097c15c6b7229776e2018ea465c8450ee2389062cb8584f70d8f0888e3",
     "nakedagent/migrate_log.py": "63607c27fc300ba447e90442bf46a3c21c14f42adf07cbd0f6d09d0f1d9ff3a6",
     "nakedagent/plugins.py": "a34316394428fe222a42fa6e75e7635e43c1999164e5f5002c3d1dddb56eb548",
     "nakedagent/providers_draft.py": "d1962118f67a2eeed0c44ea99456750bad1c228eff481aa6a3751704305b0246",
