@@ -23,7 +23,7 @@ from nakedagent.eventlog import open_log
 from nakedagent.functional import AgentEvent, AgentState, agent_reducer
 from nakedagent.replay import verify
 
-BASELINE = "0c96f1a8adac035b9d204ebc78c5eb4175c13685"
+BASELINE = "edd5bd0f7a0371b2b4988f9ce6810a28a395eb0c"
 
 
 def make_log(path: Path, events: list[AgentEvent]) -> str:
