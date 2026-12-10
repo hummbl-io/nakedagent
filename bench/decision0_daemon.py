@@ -1,0 +1,130 @@
+"""Persistent local loopback daemon for Decision0 scoring (FW-NAKEDAGENT-D0-01 Child A).
+
+Eliminates per-call cold-start overhead by keeping a single scorer instance resident
+behind a loopback-only (127.0.0.1) HTTP/JSON endpoint with optional bearer auth and
+strict fail-closed error handling. Stdlib only.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import threading
+import urllib.request
+from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+
+class Decision0DaemonServer:
+    """Loopback-only persistent HTTP scorer server for Decision0NoulGate."""
+
+    def __init__(
+        self,
+        scorer: Callable[[dict[str, Any]], dict[str, Any]],
+        *,
+        host: str = "127.0.0.1",
+        port: int = 0,
+        auth_token: str | None = None,
+        max_body_bytes: int = 65536,
+    ) -> None:
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            raise ValueError(f"Decision0DaemonServer must bind loopback only, got {host!r}")
+        self._scorer = scorer
+        self._auth_token = auth_token
+        self._max_body_bytes = max_body_bytes
+        self._lock = threading.Lock()
+        self._call_count = 0
+
+        parent = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+                return
+
+            def _send(self, status: int, payload: dict[str, Any]) -> None:
+                body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self) -> None:  # noqa: N802
+                if self.path == "/health":
+                    self._send(200, {"status": "ok", "calls": parent._call_count})
+                else:
+                    self._send(404, {"error": "not_found"})
+
+            def do_POST(self) -> None:  # noqa: N802
+                if self.path != "/score":
+                    self._send(404, {"error": "not_found"})
+                    return
+                if parent._auth_token:
+                    hdr = self.headers.get("Authorization", "")
+                    expected = f"Bearer {parent._auth_token}"
+                    if not hmac.compare_digest(hdr, expected):
+                        self._send(401, {"error": "unauthorized"})
+                        return
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    self._send(400, {"error": "invalid_content_length"})
+                    return
+                if length <= 0 or length > parent._max_body_bytes:
+                    self._send(413, {"error": "payload_too_large"})
+                    return
+                try:
+                    case = json.loads(self.rfile.read(length).decode("utf-8"))
+                    if not isinstance(case, dict):
+                        raise ValueError("case must be an object")
+                except Exception:
+                    self._send(400, {"error": "invalid_json"})
+                    return
+                try:
+                    result = parent._scorer(case)
+                    with parent._lock:
+                        parent._call_count += 1
+                    self._send(200, result)
+                except Exception:
+                    self._send(500, {"error": "scorer_error"})
+
+        self._httpd = ThreadingHTTPServer((host, port), Handler)
+        self._thread: threading.Thread | None = None
+
+    @property
+    def url(self) -> str:
+        host, port = self._httpd.server_address[:2]
+        return f"http://{host}:{port}"
+
+    def start(self) -> "Decision0DaemonServer":
+        self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._httpd.shutdown()
+        self._httpd.server_close()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+
+
+class Decision0DaemonClient:
+    """Callable runner adapter compatible with Decision0NoulGate(runner=...)."""
+
+    def __init__(self, base_url: str, *, auth_token: str | None = None, timeout_s: float = 5.0) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._auth_token = auth_token
+        self._timeout_s = timeout_s
+
+    def __call__(self, case: dict[str, Any]) -> dict[str, Any]:
+        headers = {"Content-Type": "application/json"}
+        if self._auth_token:
+            headers["Authorization"] = f"Bearer {self._auth_token}"
+        req = urllib.request.Request(
+            f"{self._base_url}/score",
+            data=json.dumps(case, separators=(",", ":")).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=self._timeout_s) as resp:
+            return json.loads(resp.read().decode("utf-8"))
