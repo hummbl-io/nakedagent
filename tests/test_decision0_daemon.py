@@ -1,10 +1,18 @@
 """Tests for persistent loopback Decision0DaemonServer/Client (FW-NAKEDAGENT-D0-01)."""
 from __future__ import annotations
 
+import importlib.util
 import unittest
 import urllib.error
+from pathlib import Path
 
-from nakedagent.decision0_daemon import Decision0DaemonClient, Decision0DaemonServer
+_MOD_PATH = Path(__file__).resolve().parents[1] / "bench" / "decision0_daemon.py"
+_SPEC = importlib.util.spec_from_file_location("bench_decision0_daemon", _MOD_PATH)
+assert _SPEC is not None and _SPEC.loader is not None
+_MOD = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_MOD)
+Decision0DaemonClient = _MOD.Decision0DaemonClient
+Decision0DaemonServer = _MOD.Decision0DaemonServer
 
 
 class Decision0DaemonTests(unittest.TestCase):
