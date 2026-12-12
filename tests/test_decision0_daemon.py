@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import importlib.util
+import socket
+import threading
 import unittest
 import urllib.error
 from pathlib import Path
@@ -13,6 +15,18 @@ _MOD = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_MOD)
 Decision0DaemonClient = _MOD.Decision0DaemonClient
 Decision0DaemonServer = _MOD.Decision0DaemonServer
+
+
+def _ipv6_loopback_available() -> bool:
+    """Probe with a raw socket, so a daemon that cannot bind ::1 fails instead of skipping."""
+    if not socket.has_ipv6:
+        return False
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+            probe.bind(("::1", 0))
+    except OSError:
+        return False
+    return True
 
 
 class Decision0DaemonTests(unittest.TestCase):
@@ -40,6 +54,37 @@ class Decision0DaemonTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 bad({"task": "t3"})
             self.assertEqual(ctx.exception.code, 401)
+        finally:
+            server.stop()
+
+    def test_stop_without_start_returns_and_frees_port(self) -> None:
+        server = Decision0DaemonServer(lambda c: c)
+        port = int(server.url.rsplit(":", 1)[1])
+        done = threading.Event()
+        worker = threading.Thread(target=lambda: (server.stop(), done.set()), daemon=True)
+        worker.start()
+        self.assertTrue(done.wait(5), "stop() before start() must not block")
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind(("127.0.0.1", port))  # the socket was closed
+
+    def test_stop_twice_after_start_is_safe(self) -> None:
+        server = Decision0DaemonServer(lambda c: c).start()
+        server.stop()
+        server.stop()
+
+    @unittest.skipUnless(_ipv6_loopback_available(), "::1 is not bindable on this host")
+    def test_ipv6_loopback_binds_and_serves(self) -> None:
+        server = Decision0DaemonServer(lambda c: {"echo": c.get("task")}, host="::1").start()
+        try:
+            self.assertTrue(server.url.startswith("http://[::1]:"), server.url)
+            self.assertEqual(Decision0DaemonClient(server.url)({"task": "v6"}), {"echo": "v6"})
+        finally:
+            server.stop()
+
+    def test_ipv4_loopback_url_unbracketed(self) -> None:
+        server = Decision0DaemonServer(lambda c: c)
+        try:
+            self.assertTrue(server.url.startswith("http://127.0.0.1:"), server.url)
         finally:
             server.stop()
 

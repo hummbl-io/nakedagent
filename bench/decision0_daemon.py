@@ -8,11 +8,18 @@ from __future__ import annotations
 
 import hmac
 import json
+import socket
 import threading
 import urllib.request
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+
+
+class _IPv6ThreadingHTTPServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer bound to an IPv6 address (the base class is AF_INET only)."""
+
+    address_family = socket.AF_INET6
 
 
 class Decision0DaemonServer:
@@ -88,12 +95,15 @@ class Decision0DaemonServer:
                 except Exception:
                     self._send(500, {"error": "scorer_error"})
 
-        self._httpd = ThreadingHTTPServer((host, port), Handler)
+        server_cls = _IPv6ThreadingHTTPServer if host == "::1" else ThreadingHTTPServer
+        self._httpd = server_cls((host, port), Handler)
         self._thread: threading.Thread | None = None
 
     @property
     def url(self) -> str:
         host, port = self._httpd.server_address[:2]
+        if ":" in host:  # IPv6 literal: URLs need it in brackets
+            host = f"[{host}]"
         return f"http://{host}:{port}"
 
     def start(self) -> "Decision0DaemonServer":
@@ -102,10 +112,14 @@ class Decision0DaemonServer:
         return self
 
     def stop(self) -> None:
-        self._httpd.shutdown()
+        # shutdown() waits for serve_forever() to acknowledge, so calling it on a
+        # server that never started blocks forever. Only a started server needs it.
+        if self._thread is not None:
+            self._httpd.shutdown()
         self._httpd.server_close()
         if self._thread is not None:
             self._thread.join(timeout=5)
+            self._thread = None
 
 
 class Decision0DaemonClient:
