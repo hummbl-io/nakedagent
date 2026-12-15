@@ -1,6 +1,7 @@
 # NakedAgent Independent Peer Review Synthesis
 
-**Method**: 4 independent ARCANA-archetype subagents, blind to author intent, blind to gold labels, explicitly authorized to reject the entire work product.  
+**Method**: 4 independent ARCANA-archetype subagents, blind to author intent, blind to gold labels, explicitly authorized to reject the entire work product.
+
 **Reviewers**:
 1. **Karl Popper** (`popper`): Falsifiability, Conjectures & Refutations, Demarcation, Duty to Refute, Immunization Stratagems.
 2. **Bruce Schneier** (`schneier`): Threat Modeling, Security Theater vs. Real Defense, Adversarial Reading, Attack Surfaces.
@@ -26,7 +27,8 @@
 ### Tally
 - **REJECT**: 3
 - **REVISE**: 1
-- **RETAIN**: 0  
+- **RETAIN**: 0
+
 **Overall Synthesis Disposition**: **REJECT IN PRESENT FORM / REVISE WITH MAJOR RE-FOUNDING**.
 
 ---
@@ -39,7 +41,7 @@
 * **The Finding**: The paper repeatedly claims that SHA-256 Merkle-linked state hashing recorded in an append-only JSONL event log enables "provable execution," "mathematical certification," and "zero-inference offline replay verification." All four reviewers converged on the finding that this is a mathematical tautology:
   $$\text{Replay}(e_1 \dots e_N) \implies \text{Hash}(S_N) = H_N$$
   This proves solely that feeding the recorded JSON strings back into the Python dictionary reducer yields the same state values stored in the file.
-* **Why Authoritative**: 
+* **Why Authoritative**:
   - It does **not** prove tool outputs were authentic or untampered at generation time.
   - It provides **zero non-repudiation** without asymmetric public-key cryptography (e.g. Ed25519) anchored in an external key infrastructure.
   - It is completely blind to environmental execution drift and corruption. The author's own Run C2 proved this: the internal event log showed clean patch transitions that verified offline, while the actual filesystem container had its line endings converted to CRLF, corrupting git.
@@ -57,7 +59,7 @@
   3. **Concealed Temperature Confounder**: The paper formally asserts: *"Model: Google gemma3:12b served locally via Ollama with 4-bit quantization and temperature set to 0."* Yet `bench/RESULTS.md` admits: *"nakedagent's llm.chat sends no temperature (Ollama default, not 0), while mini-swe-agent ran at temperature 0 — a parity gap to close."* Ollama's default temperature is $\approx 0.8$. Comparing mini-swe-agent at $T=0$ (greedy, prone to format loops) against NakedAgent at $T\approx 0.8$ violates measurement invariance.
   4. **Unrepresentative Sample**: $n=3$ on a single repository (Astropy) has zero statistical power (Wilson 95% CI: $[0.00, 0.56]$) and cannot support the sweeping conclusion that NakedAgent is a "production-viable architecture."
 * **Why Authoritative**: Presenting an informal, exploratory debugging pilot as a formal empirical evaluation while omitting the ground-truth benchmark metric and misstating the temperature condition represents a failure of scientific reporting.
-* **Action Required**: 
+* **Action Required**:
   - Retitle Section 6 to *"Exploratory Pilot: Failure Modes of Local Models under Minimal Scaffolding"*.
   - Add the true benchmark metric: **Resolved: 0/3 across all configurations**.
   - Document the test regressions (7 `PASS_TO_PASS` regressions on 12907).
@@ -69,7 +71,7 @@
 *(Agreed by 4 reviewers: Popper, Schneier, Measurement, Feyerabend)*
 
 * **The Finding**: The foundational invariant $|\mathcal{D}_{\text{runtime}}| = 0$ is framed as eliminating supply-chain attack surfaces and dependency fragility: *"no supply chain, because there is no supply."* All four reviewers identified this as an externalization fallacy.
-* **Why Authoritative**: 
+* **Why Authoritative**:
   - Eliminating third-party packages from `sys.modules` does not eliminate dependencies; it shifts them across the `subprocess.run` boundary into unmanaged, unpinned ambient system binaries (`bash`, `git`, `sed`, `docker`, host dynamic libraries, and `$PATH`).
   - Python packages declared in `pyproject.toml` can be pinned by SHA-256 hashes, scanned by pip-audit/Dependabot, and sandboxed in virtual environments. Ambient system binaries called via shell have none of these controls.
   - The pilot itself demonstrated this ambient fragility: Run C1 failed because ambient bash choked on `<...>` angle brackets; Run C2 failed because the ambient Windows text-mode pipe converted line endings to CRLF.
@@ -81,11 +83,11 @@
 *(Agreed by 3 reviewers: Schneier, Popper, Feyerabend)*
 
 * **The Finding**: In `nakedagent/plugins.py`, `load_plugins()` unconditionally globs and executes every Python file found in `<workspace>/.nakedagent/plugins/*.py` using `importlib` and `exec_module` at startup.
-* **Why Authoritative**: 
+* **Why Authoritative**:
   - This creates an unauthenticated remote code execution vulnerability. If a developer clones an untrusted repository containing a malicious plugin and runs `nakedagent "explain this code"`, the attacker's Python payload executes immediately with the developer's full host privileges before any prompt is parsed or tool invoked.
   - Furthermore, the prefix-based `--shell-allowlist` check (e.g. `--shell-allowlist "pytest"`) is trivially bypassed: an attacker or injected LLM can invoke `write` to create `tests/evil.py` and invoke `shell: pytest tests/evil.py`. Any allowlisted test runner or interpreter is an instant RCE vector when paired with unrestricted file writing.
   - Writing to `.git/hooks/` allows an agent to install persistent host backdoors.
-* **Action Required**: 
+* **Action Required**:
   - Delete or strictly gate repo-local plugin loading (`--trust-plugins` required; prompt user with file content before execution).
   - Explicitly restrict the `write` and `patch` tools from modifying `.git/`, `.nakedagent/`, or executable shell scripts.
   - Require OS-level sandboxing (Docker/containers/Landlock) when running in automated modes.

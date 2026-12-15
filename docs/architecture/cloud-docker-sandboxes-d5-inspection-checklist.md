@@ -110,4 +110,4 @@ Clean baseline: no cloud templates, no secrets, no volumes; account policy
 
 **Still open:** credit/billing reconciliation (Docker console; up to 48h lag).
 
-**Evidence:** `PROJECTS/_outputs/cloud-docker-sbx-d5-20261012/`.
+**Evidence:** local output directory `cloud-docker-sbx-d5-20261012/` (not part of this repository).
