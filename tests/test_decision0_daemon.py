@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import socket
 import threading
 import unittest
 import urllib.error
 from pathlib import Path
+from unittest import mock
 
 _MOD_PATH = Path(__file__).resolve().parents[1] / "bench" / "decision0_daemon.py"
 _SPEC = importlib.util.spec_from_file_location("bench_decision0_daemon", _MOD_PATH)
@@ -78,6 +80,43 @@ class Decision0DaemonTests(unittest.TestCase):
         try:
             self.assertTrue(server.url.startswith("http://[::1]:"), server.url)
             self.assertEqual(Decision0DaemonClient(server.url)({"task": "v6"}), {"echo": "v6"})
+        finally:
+            server.stop()
+
+    def test_client_ignores_environment_proxy_for_loopback(self) -> None:
+        server = Decision0DaemonServer(lambda c: {"echo": c.get("task")}).start()
+        proxy_env = {
+            "http_proxy": "http://127.0.0.1:9",
+            "https_proxy": "http://127.0.0.1:9",
+            "HTTP_PROXY": "http://127.0.0.1:9",
+            "HTTPS_PROXY": "http://127.0.0.1:9",
+            "no_proxy": "",
+            "NO_PROXY": "",
+        }
+        try:
+            with mock.patch.dict(os.environ, proxy_env, clear=False):
+                client = Decision0DaemonClient(server.url)
+                self.assertEqual(client({"task": "direct"}), {"echo": "direct"})
+        finally:
+            server.stop()
+
+    def test_partial_body_times_out_and_daemon_stays_available(self) -> None:
+        server = Decision0DaemonServer(lambda c: {"echo": c.get("task")}, read_timeout_s=0.1).start()
+        try:
+            host, port_text = server.url.removeprefix("http://").rsplit(":", 1)
+            with socket.create_connection((host, int(port_text)), timeout=2) as conn:
+                conn.settimeout(2)
+                conn.sendall(
+                    b"POST /score HTTP/1.1\r\n"
+                    b"Host: loopback\r\n"
+                    b"Content-Type: application/json\r\n"
+                    b"Content-Length: 10\r\n"
+                    b"\r\n"
+                    b"{"
+                )
+                response = conn.recv(4096)
+            self.assertIn(b" 408 ", response)
+            self.assertEqual(Decision0DaemonClient(server.url)({"task": "after"}), {"echo": "after"})
         finally:
             server.stop()
 
