@@ -5,7 +5,7 @@ AAR: nakedagent Lane A risk reduction and v0.2.0 release prep | INTERNAL | 20261
 
 - **Objective**: Execute Lane A for `hummbl-io/nakedagent`: reconcile trunk state, restore explicit temperature control, align public claims with the living manuscript's narrowed evidence boundary, repair paper evidence validation, and prepare a reviewable v0.2.0 release candidate.
 - **Success criteria**: a clean PR branch based on current `origin/main`; signed reviewable commits; local unit/lint/type/replay/claim/build/install verification passing; no merge, tag, registry publication, or external release.
-- **Constraints**: implementation only inside `C:/Users/Owner/PROJECTS/nakedagent`; do not modify the dirty/behind shared `~/.agents` checkout; no destructive operations; no direct main push; no merge or publishing authority.
+- **Constraints**: implementation only inside the `nakedagent` repository working tree; do not modify the dirty/behind shared `~/.agents` checkout; no destructive operations; no direct main push; no merge or publishing authority.
 
 ## 2. Chronology (RE17: Versioning & Diff)
 

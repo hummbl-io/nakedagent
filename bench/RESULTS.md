@@ -4,7 +4,7 @@ Hardware: RTX 3080 Ti 12 GB, Docker Desktop (WSL2) VM 3.8 GB RAM, Ollama local.
 Model: `gemma3:12b` (no native tool calling in Ollama), temperature 0 where settable.
 Instances: SWE-bench Lite test `0:3` — astropy__astropy-12907, -14182, -14365.
 Caps: 30 steps, 60 s command timeout, one worker.
-nakedagent source: worktree `PROJECTS/nakedagent-basics` (branch
+nakedagent source: local worktree (branch
 `fix/claude-code/test-isolation-think-license`, uncommitted: think=false, test isolation).
 
 | Config | 12907 | 14182 | 14365 | Patches |
