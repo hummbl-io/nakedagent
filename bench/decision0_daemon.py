@@ -33,18 +33,29 @@ class Decision0DaemonServer:
         port: int = 0,
         auth_token: str | None = None,
         max_body_bytes: int = 65536,
+        read_timeout_s: float = 5.0,
     ) -> None:
         if host not in ("127.0.0.1", "localhost", "::1"):
             raise ValueError(f"Decision0DaemonServer must bind loopback only, got {host!r}")
+        if read_timeout_s <= 0:
+            raise ValueError("read_timeout_s must be positive")
         self._scorer = scorer
         self._auth_token = auth_token
         self._max_body_bytes = max_body_bytes
+        self._read_timeout_s = read_timeout_s
         self._lock = threading.Lock()
         self._call_count = 0
 
         parent = self
 
         class Handler(BaseHTTPRequestHandler):
+            def setup(self) -> None:
+                # Bound every socket read/write for this connection. Without
+                # this, a client can declare a legal Content-Length, send a
+                # partial body, and hold a worker thread indefinitely.
+                super().setup()
+                self.connection.settimeout(parent._read_timeout_s)
+
             def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
                 return
 
@@ -81,7 +92,16 @@ class Decision0DaemonServer:
                     self._send(413, {"error": "payload_too_large"})
                     return
                 try:
-                    case = json.loads(self.rfile.read(length).decode("utf-8"))
+                    raw = self.rfile.read(length)
+                except (TimeoutError, OSError):
+                    self.close_connection = True
+                    try:
+                        self._send(408, {"error": "request_timeout"})
+                    except OSError:
+                        pass
+                    return
+                try:
+                    case = json.loads(raw.decode("utf-8"))
                     if not isinstance(case, dict):
                         raise ValueError("case must be an object")
                 except Exception:
@@ -129,6 +149,11 @@ class Decision0DaemonClient:
         self._base_url = base_url.rstrip("/")
         self._auth_token = auth_token
         self._timeout_s = timeout_s
+        # The daemon is loopback-only. An empty ProxyHandler prevents
+        # environment proxies from receiving the bearer token and scoring
+        # payload (or supplying the response) when loopback is absent from
+        # NO_PROXY, notably for the IPv6 [::1] form.
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def __call__(self, case: dict[str, Any]) -> dict[str, Any]:
         headers = {"Content-Type": "application/json"}
@@ -140,5 +165,5 @@ class Decision0DaemonClient:
             headers=headers,
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self._timeout_s) as resp:
+        with self._opener.open(req, timeout=self._timeout_s) as resp:
             return json.loads(resp.read().decode("utf-8"))
