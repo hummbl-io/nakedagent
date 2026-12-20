@@ -2,13 +2,15 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in this project, please report it privately:
+Email [reuben@hummbl.io](mailto:reuben@hummbl.io) privately under the
+[HUMMBL security policy](https://github.com/hummbl-io/.github/blob/main/SECURITY.md).
+Expect an initial response within 48 hours. Keep security reports out of public
+issues, discussions and pull requests.
 
-1. **Do not open a public GitHub issue.**
-2. Go to [Security Advisories](https://github.com/hummbl-io/nakedagent/security/advisories/new) and create a private security advisory.
-3. Include a description of the vulnerability, steps to reproduce, and potential impact.
-
-You will receive a response within 48 hours. If the vulnerability is confirmed, a fix will be prioritized and a security advisory will be published after the fix is deployed.
+Include the affected revision, operating system, Python version, expected and
+observed behavior, and potential impact. Use a synthetic workspace and a mock
+model response where possible. Omit API keys, private endpoints, real prompts,
+workspace contents and raw event logs.
 
 ## Trust boundaries
 
