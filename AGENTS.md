@@ -49,7 +49,7 @@ they will become required (Phase 2) after fleet cleanup.
 ## Security-sensitive surfaces
 
 - `tools.py` shell tool: non-interactive execution is gated by `--allow-shell` + `--shell-allowlist`; metachar blocking lives in `_split_command`.
-- `plugins.py`: `<workspace>/.nakedagent/plugins/` only loads with `--trust-workspace-plugins`; `~/.nakedagent/plugins/` always loads. See `SECURITY.md` § Trust boundaries.
+- `plugins.py`: `<workspace>/.nakedagent/plugins/` only loads with `--trust-workspace-plugins`; `~/.nakedagent/plugins/` loads by default. `--read-only` skips both plugin directories. See `SECURITY.md` § Trust boundaries.
 - `llm.py`: API keys come from named env vars (`--api-key-env`), never CLI values.
 
 ## Pre-PR-creation checklist

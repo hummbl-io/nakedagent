@@ -45,8 +45,7 @@ you enable still have their own security and maintenance requirements.
 - **Tools**: `shell`, `read`, `write`, `patch` (search/replace edits, aider's
   simplest edit format). That's the whole *foundation* tool surface.
   `shell` is confirmation-first in interactive mode and requires `--allow-shell`
-  in non-interactive mode, with optional command filtering via
-  `--shell-allowlist`.
+  and a matching `--shell-allowlist` entry in non-interactive mode.
 - **Model backend**: [Ollama](https://ollama.com) by default — local-first,
   no API key required to try it. For models too large to run locally,
   `--api openai` speaks the OpenAI-compatible format that hosted APIs,
@@ -57,7 +56,7 @@ you enable still have their own security and maintenance requirements.
   on a provider's native function-calling API.
 - **Plugins**: drop a `.py` file in `.nakedagent/plugins/` (repo-local,
   requires `--trust-workspace-plugins`) or `~/.nakedagent/plugins/`
-  (user-global, always loaded) that defines a `TOOLS` dict (add or
+  (user-global, loaded by default) that defines a `TOOLS` dict (add or
   override tools) and/or a `DISABLE` list (remove tools entirely). A read-only
   configuration of the built-in tools disables `shell`, `write`, and `patch`.
   Each tool carries a `.usage` attribute that controls its prompt example,
@@ -81,6 +80,26 @@ python -m nakedagent           # interactive
 python -m nakedagent "explain what this repo does"   # one-shot
 ```
 
+### Inspect a workspace with the Python CLI
+
+Run from a trusted nakedagent checkout. Point `-w` at a separate workspace
+whose contents you are willing to share with the configured model.
+
+```bash
+python -B -m nakedagent --read-only -w /path/to/project "Explain the project structure"
+python -B -m nakedagent --read-only -w /path/to/project
+```
+
+Both one-shot and interactive sessions expose only the built-in `read` tool.
+The agent skips user and workspace plugins, including any custom read filters.
+Requests for shell access, edits or custom tools are rejected at dispatch.
+The model can still receive file contents and directory listings. Keep secrets
+out of the selected workspace.
+
+Read-only sessions reject `--allow-shell`, `--shell-allowlist`, either plugin
+trust flag, `--event-log` and `--resume`. Use complete long option names in
+scripts. The Python CLI no longer accepts abbreviated long options.
+
 ### Larger models
 
 Small local models get the loop running; bigger models make it good. Point
@@ -97,8 +116,10 @@ python -m nakedagent --api openai --host http://localhost:8000/v1 -m <model>
 
 ## Shell safety for automation
 
-For one-shot runs and other non-interactive use-cases, the shell tool is denied
-unless explicit shell allowances are provided:
+Without `--allow-shell`, the built-in shell asks for confirmation when standard
+input is a terminal and denies commands otherwise. With `--allow-shell`, only
+commands matching an allowed prefix can run. This skips confirmation even
+when a terminal is attached.
 
 ```bash
 python -m nakedagent "run project checks" --allow-shell --shell-allowlist "git status" --shell-allowlist "ls"
