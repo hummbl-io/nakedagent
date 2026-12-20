@@ -19,6 +19,9 @@ workspace contents and raw event logs.
   including plugin-provided restrictions, and disallows event logging and resume.
   Use a trusted installation or checkout outside the workspace and select the
   directory with `-w`. Python imports happen before CLI options take effect.
+  In both modes, the built-in file tools refuse paths that resolve under the
+  workspace's top-level `.git` or `.nakedagent` entries. Other directories
+  can still contain sensitive material, including nested repositories.
 - **Data sharing**. The model receives prompts and can receive workspace files
   and directory listings. Read-only mode limits tool permissions. It does not
   sandbox Python, redact secrets or disable model requests. Choose a workspace

@@ -94,7 +94,9 @@ Both one-shot and interactive sessions expose only the built-in `read` tool.
 The agent skips user and workspace plugins, including any custom read filters.
 Requests for shell access, edits or custom tools are rejected at dispatch.
 The model can still receive file contents and directory listings. Keep secrets
-out of the selected workspace.
+out of the selected workspace. In both regular and read-only sessions, the
+built-in read tool lists directories and accepts regular files up to 8 MiB.
+Results are shortened after 8,000 characters.
 
 Read-only sessions reject `--allow-shell`, `--shell-allowlist`, either plugin
 trust flag, `--event-log` and `--resume`. Use complete long option names in

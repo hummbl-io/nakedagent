@@ -92,6 +92,37 @@ class TestReadOnly(unittest.TestCase):
             effect.assert_not_called()
         self.assertEqual(log.read_bytes(), b"previous")
 
+    def test_cli_rejects_explicit_permissions_before_selecting_a_loop(self):
+        with patch.object(cli, "run") as once, patch.object(cli, "run_interactive") as interactive:
+            for option in ("--allow-shell", "--trust-plugins", "--trust-workspace-plugins"):
+                with self.subTest(option=option), redirect_stderr(io.StringIO()):
+                    self.assertEqual(cli.main([*self.args, option]), 1)
+                    self.assertEqual(cli.main([*self.args, option, "inspect"]), 1)
+        once.assert_not_called()
+        interactive.assert_not_called()
+
+    def test_builtin_read_protects_workspace_metadata(self):
+        registry = loop._build_tools(self.workspace, read_only=True)
+        for folder in (".git", ".nakedagent"):
+            target = self.workspace / folder / "example.txt"
+            target.parent.mkdir()
+            target.write_text("fixture contents", encoding="utf-8")
+            for name in (folder, f"{folder}/example.txt"):
+                with self.subTest(name=name):
+                    result = registry["read"](name, "", self.workspace)
+                    self.assertEqual(result, f"Error: {name} is in protected directory '{folder}'.")
+        (self.workspace / ".github").mkdir()
+        self.assertIn("is a directory", tool_read(".github", "", self.workspace))
+
+    def test_builtin_read_checks_resolved_path(self):
+        folder = self.workspace / ".nakedagent"
+        folder.mkdir()
+        try:
+            (self.workspace / "alias").symlink_to(folder, target_is_directory=True)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        self.assertIn("protected directory", tool_read("alias", "", self.workspace))
+
     def test_no_long_option_abbreviations(self):
         with patch.object(cli, "run") as run, redirect_stderr(io.StringIO()):
             for option in ("--allow-sh", "--trust-workspace", "--read-on"):

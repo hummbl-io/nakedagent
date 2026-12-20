@@ -138,8 +138,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.read_only and (args.event_log or args.resume):
         print("error: --read-only cannot write an event log or resume one", file=sys.stderr)
         return 1
-    if args.read_only and args.shell_allowlist:
-        print("error: --shell-allowlist is incompatible with --read-only", file=sys.stderr)
+    if args.read_only and (args.allow_shell or args.shell_allowlist):
+        print("error: --allow-shell and --shell-allowlist are incompatible with --read-only", file=sys.stderr)
+        return 1
+    if args.read_only and (args.trust_plugins or args.trust_workspace_plugins):
+        print("error: --read-only cannot load plugins", file=sys.stderr)
         return 1
     if args.event_log and not args.prompt:
         print("error: --event-log requires a one-shot prompt", file=sys.stderr)

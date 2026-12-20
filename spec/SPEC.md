@@ -90,9 +90,15 @@ Common to `read`, `write`, `patch`:
   to the workspace) is `.git` or `.nakedagent`: `Error: <path> is in protected directory '<name>'.`
   Only the first component counts (`a/.git/x` and `.github/x` are allowed).
 
-`read`: missing -> `Error: <path> does not exist.`; a directory -> `<path> is a directory:` then
-the entry names (not paths), sorted by code point, one per line; a file -> its text decoded as UTF-8
-with invalid bytes replaced by U+FFFD, truncated per section 5.1.
+The Python reference also applies the protected-directory rule to `read`.
+It returns `Error: <path> does not exist.` for a missing path. For a directory it
+returns `<path> is a directory:` followed by entry names sorted by code point, one
+per line. For a regular file it decodes UTF-8 with replacement (U+FFFD) and
+normalizes newlines. Both results follow section 5.1.
+
+The Python input limit is 8 MiB, independent of the output character limit.
+The reference refuses non-regular files, oversized inputs and changes in file
+identity between inspection and opening. Other ports may differ on these checks.
 
 `write`: creates parent directories, writes UTF-8, returns `Wrote <N> chars to <path>.` with N in
 code points.
