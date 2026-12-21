@@ -1,0 +1,61 @@
+
+--- assistant ---
+```python
+read app.py
+```
+--- python  ---
+Error: unknown tool 'python'.
+
+--- assistant ---
+Let me try using the correct tool name `read` instead of `python`.
+
+```read
+app.py
+```
+--- read  ---
+Error: read tool needs a path, e.g. ```read path/to/file.py```
+
+--- assistant ---
+```read app.py
+```
+--- read app.py ---
+def greet(name):
+    return f'Hello, {name}!'
+
+print(greet('world'))
+
+
+--- assistant ---
+```patch
+app.py
+<<<<<<< SEARCH
+def greet(name):
+    return f'Hello, {name}!'
+=======
+def greet(name):
+    return f'Howdy, {name}!'
+>>>>>>> REPLACE
+```
+
+The greeting in `app.py` was changed from 'Hello' to 'Howdy'.
+--- patch  ---
+Error: patch tool needs a path, e.g. ```patch path/to/file.py```
+
+--- assistant ---
+```patch app.py
+<<<<<<< SEARCH
+def greet(name):
+    return f'Hello, {name}!'
+=======
+def greet(name):
+    return f'Howdy, {name}!'
+>>>>>>> REPLACE
+```
+
+The greeting in `app.py` was successfully changed from 'Hello' to 'Howdy'.
+--- patch app.py ---
+Patched app.py.
+
+--- assistant ---
+The patching operation has been applied to app.py.
+

@@ -1,5 +1,14 @@
 # nakedagent
 
+<p align="center">
+  <img src="docs/demo.gif" alt="nakedagent reading app.py, recovering from a wrong tool call, and patching the greeting — live session with qwen3.5:9b via Ollama" width="720">
+</p>
+
+*A real recorded session: the agent reads `app.py`, hits a wrong tool call, recovers,
+and patches the file — unedited transcript, qwen3.5:9b via Ollama. The GIF's typing
+animation is presentation timing; every line is from
+[`docs/demo-transcript.txt`](docs/demo-transcript.txt).*
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23001340.svg)](https://doi.org/10.5281/zenodo.23001340)
 
 Archival preprint DOI — not peer review, independent validation, or a DOI for the revised living manuscript.
