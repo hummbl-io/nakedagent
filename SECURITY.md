@@ -2,19 +2,37 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in this project, please report it privately:
+Email [reuben@hummbl.io](mailto:reuben@hummbl.io) privately under the
+[HUMMBL security policy](https://github.com/hummbl-io/.github/blob/main/SECURITY.md).
+Expect an initial response within 48 hours. Keep security reports out of public
+issues, discussions and pull requests.
 
-1. **Do not open a public GitHub issue.**
-2. Go to [Security Advisories](https://github.com/hummbl-io/nakedagent/security/advisories/new) and create a private security advisory.
-3. Include a description of the vulnerability, steps to reproduce, and potential impact.
-
-You will receive a response within 48 hours. If the vulnerability is confirmed, a fix will be prioritized and a security advisory will be published after the fix is deployed.
+Include the affected revision, operating system, Python version, expected and
+observed behavior, and potential impact. Use a synthetic workspace and a mock
+model response where possible. Omit API keys, private endpoints, real prompts,
+workspace contents and raw event logs.
 
 ## Trust boundaries
 
-- **Workspace plugins**: `<repo>/.nakedagent/plugins/*.py` files are NOT loaded by default — they are repo-controlled Python executed with the operator's privileges. Only pass `--trust-workspace-plugins` in workspaces you trust. User-global `~/.nakedagent/plugins/` is operator-owned and always loads.
-- **Untrusted repos**: run nakedagent in untrusted clones without `--trust-workspace-plugins` (the default). Clone-and-inspect is a primary use case; the plugin seam must not become a `setup.py`-style code-execution vector.
-- **Shell tool**: non-interactive shell execution requires `--allow-shell` plus a prefix-based `--shell-allowlist`.
+- **Inspection**. The Python CLI's `--read-only` mode builds a fresh registry
+  containing only the built-in `read` function. It skips both plugin directories,
+  including plugin-provided restrictions, and disallows event logging and resume.
+  Use a trusted installation or checkout outside the workspace and select the
+  directory with `-w`. Python imports happen before CLI options take effect.
+  In both modes, the built-in file tools refuse paths that resolve under the
+  workspace's top-level `.git` or `.nakedagent` entries. Other directories
+  can still contain sensitive material, including nested repositories.
+- **Data sharing**. The model receives prompts and can receive workspace files
+  and directory listings. Read-only mode limits tool permissions. It does not
+  sandbox Python, redact secrets or disable model requests. Choose a workspace
+  and endpoint suitable for the data.
+- **Plugins**. In regular sessions, user-global `~/.nakedagent/plugins/` loads
+  by default. Workspace plugins run only with `--trust-workspace-plugins`
+  or its alias `--trust-plugins`. They run with your account's privileges.
+- **Shell**. By default, the built-in shell prompts for confirmation on a
+  terminal and denies commands without one. `--allow-shell` selects the
+  allowlist policy even on a terminal. Commands must match an allowed prefix
+  and run without a confirmation prompt. Plugins run outside this policy.
 
 ## License
 

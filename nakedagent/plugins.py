@@ -20,7 +20,8 @@ Workspace plugins are OFF by default: running `python -m nakedagent` in an
 untrusted clone must not execute that repo's Python with the operator's
 privileges (clone-and-run is a primary use case). Pass
 `--trust-workspace-plugins` (or `trust_workspace=True` here) to enable them.
-The user-global dir is operator-owned and always loads.
+The user-global directory is always included when this loader runs.
+Read-only CLI sessions skip the loader entirely.
 
 A plugin file is any `*.py` in those dirs. It must define a module-level
 `TOOLS: dict[str, ToolFunc]` and/or `DISABLE: list[str]`. Anything else in

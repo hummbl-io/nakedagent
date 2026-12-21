@@ -58,4 +58,4 @@ Environment: Windows, Python 3.14.6. No model benchmark or provider request was 
 
 The first TeX build inadvertently selected the archived BBL because compilation started in `paper/`. The corrected build runs entirely in a separate build directory with an explicit bibliography search path; the README documents this requirement. No archived output was overwritten. MiKTeX emitted an update-check reminder; no package installation or update was performed.
 
-Local review outputs are in `C:/Users/Owner/PROJECTS/_runs/coronal-papers-20261010/`: `nakedagent-claims.json`, `nakedagent-demo.txt`, `nakedagent-tests.txt`, `nakedagent-archived-artifacts.json`, `nakedagent-validation-manifest.json`, and `nakedagent-build/`. These local outputs are not a published dataset or release archive.
+Local review outputs are in an external local working directory (not part of this repository): `nakedagent-claims.json`, `nakedagent-demo.txt`, `nakedagent-tests.txt`, `nakedagent-archived-artifacts.json`, `nakedagent-validation-manifest.json`, and `nakedagent-build/`. These local outputs are not a published dataset or release archive.

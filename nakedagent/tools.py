@@ -20,6 +20,7 @@ from typing import Callable
 
 ToolFunc = Callable[[str, str, Path], str]
 
+MAX_READ_BYTES = 8 * 1024 * 1024  # bound input before decoding and counting characters
 MAX_OUTPUT = 8000  # chars; keeps one runaway command from blowing the context
 
 # Characters cmd.exe interprets. Windows runs .bat/.cmd files through cmd.exe
@@ -355,15 +356,41 @@ def tool_read(args: str, content: str, workspace: Path) -> str:
     target = (workspace / path).resolve()
     if not target.is_relative_to(workspace.resolve()):
         return f"Error: {path} is outside the workspace."
-    if not target.exists():
+    protected, reason = _is_protected_target(target, workspace)
+    if protected:
+        return f"Error: {path} is in protected directory '{reason}'."
+    try:
+        info = target.stat()
+    except (FileNotFoundError, NotADirectoryError):
         return f"Error: {path} does not exist."
-    if target.is_dir():
+    if stat.S_ISDIR(info.st_mode):
         names = sorted(p.name for p in target.iterdir())
-        return f"{path} is a directory:\n" + "\n".join(names)
-    # No line numbers: `patch`'s SEARCH text has to match file content
-    # exactly, and a model that copies from a numbered `read` output would
-    # copy the numbers too (devin review, P2.4).
-    return _truncate(target.read_text(encoding="utf-8", errors="replace"))
+        return _truncate(f"{path} is a directory:\n" + "\n".join(names))
+    if not stat.S_ISREG(info.st_mode):
+        return f"Error: {path} is not a regular file."
+    too_large = f"Error: {path} exceeds the read limit of {MAX_READ_BYTES} bytes."
+    if info.st_size > MAX_READ_BYTES:
+        return too_large
+
+    # Refuse a changed target, and avoid blocking if a pipe replaces the file.
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(target, flags)
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened):
+            return f"Error: {path} changed before it could be read."
+        with os.fdopen(fd, "rb", closefd=False) as source:
+            data = source.read(MAX_READ_BYTES + 1)
+    finally:
+        os.close(fd)
+    if len(data) > MAX_READ_BYTES:
+        return too_large
+
+    # Preserve read_text's universal newlines for patch matching and count
+    # decoded code points for the truncation marker specified in section 5.1.
+    text = data.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+    return _truncate(text)
 
 
 _PROTECTED_DIR_NAMES = {".git", ".nakedagent"}
