@@ -20,7 +20,7 @@ def finite_float(value: str) -> float:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="nakedagent", description=__doc__)
+    p = argparse.ArgumentParser(prog="nakedagent", description=__doc__, allow_abbrev=False)
     p.add_argument("prompt", nargs="?", help="run once with this prompt, then exit")
     p.add_argument("-m", "--model", default="qwen2.5-coder:7b", help="model name or Ollama tag")
     p.add_argument("-w", "--workspace", type=Path, default=Path.cwd())
@@ -55,9 +55,18 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     p.add_argument(
+        "--read-only",
+        action="store_true",
+        help=(
+            "Offer only the built-in read tool and skip all plugins. "
+            "Incompatible with shell permissions, plugin trust, --event-log and --resume. "
+            "File contents can still reach the model."
+        ),
+    )
+    p.add_argument(
         "--allow-shell",
         action="store_true",
-        help="Allow shell tool execution in non-interactive contexts.",
+        help="Use the shell allowlist instead of confirmation, even with a terminal attached.",
     )
     p.add_argument(
         "--shell-allowlist",
@@ -92,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
             "Load <workspace>/.nakedagent/plugins/*.py at startup. Off by "
             "default: workspace plugins are repo-controlled code running with "
             "your privileges. Only set this in workspaces you trust. "
-            "User-global ~/.nakedagent/plugins/ always loads."
+            "User-global ~/.nakedagent/plugins/ loads unless --read-only is set."
         ),
     )
     p.add_argument(
@@ -126,6 +135,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.shell_timeout <= 0:
         print("error: --shell-timeout must be greater than 0", file=sys.stderr)
         return 1
+    if args.read_only and (args.event_log or args.resume):
+        print("error: --read-only cannot write an event log or resume one", file=sys.stderr)
+        return 1
+    if args.read_only and (args.allow_shell or args.shell_allowlist):
+        print("error: --allow-shell and --shell-allowlist are incompatible with --read-only", file=sys.stderr)
+        return 1
+    if args.read_only and (args.trust_plugins or args.trust_workspace_plugins):
+        print("error: --read-only cannot load plugins", file=sys.stderr)
+        return 1
     if args.event_log and not args.prompt:
         print("error: --event-log requires a one-shot prompt", file=sys.stderr)
         return 1
@@ -151,9 +169,11 @@ def main(argv: list[str] | None = None) -> int:
     # Plugin trust: two flag spellings, one opt-in. `trust_plugins` always
     # rides along; `trust_workspace_plugins` is forwarded only when a trust
     # flag was actually given -- downstream defaults govern otherwise.
-    plugin_trust: dict = {"trust_plugins": args.trust_plugins}
+    tool_options: dict = {"trust_plugins": args.trust_plugins}
     if args.trust_plugins or args.trust_workspace_plugins:
-        plugin_trust["trust_workspace_plugins"] = args.trust_workspace_plugins
+        tool_options["trust_workspace_plugins"] = args.trust_workspace_plugins
+    if args.read_only:
+        tool_options["read_only"] = True
     try:
         if args.prompt:
             if args.event_log or args.resume:
@@ -172,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
                     shell_timeout=args.shell_timeout,
                     llm_options=llm_options,
                     resume_from=args.resume,
-                    **plugin_trust,
+                    **tool_options,
                 )
             else:
                 run(
@@ -184,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
                     shell_allowlist=shell_allowlist,
                     shell_timeout=args.shell_timeout,
                     llm_options=llm_options,
-                    **plugin_trust,
+                    **tool_options,
                 )
         else:
             run_interactive(
@@ -195,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
                 shell_allowlist=shell_allowlist,
                 shell_timeout=args.shell_timeout,
                 llm_options=llm_options,
-                **plugin_trust,
+                **tool_options,
             )
     except LLMError as e:
         print(f"error: {e}", file=sys.stderr)

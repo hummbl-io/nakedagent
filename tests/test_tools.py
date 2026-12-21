@@ -1,4 +1,5 @@
 import tempfile
+import os
 import json
 import subprocess
 import sys
@@ -31,6 +32,46 @@ class TestTools(unittest.TestCase):
 
     def tearDown(self):
         self._tmp.cleanup()
+
+    def test_read_size_limit_and_universal_newlines(self):
+        target = self.workspace / "note.txt"
+        data = "A\r\nB\r☃".encode() + b"\xff"
+        target.write_bytes(data)
+        with patch("nakedagent.tools.MAX_READ_BYTES", len(data)):
+            self.assertEqual(tool_read("note.txt", "", self.workspace), "A\nB\n☃\ufffd")
+            target.write_bytes(data + b"x")
+            with patch("nakedagent.tools.os.open") as opened:
+                self.assertIn("exceeds the read limit", tool_read("note.txt", "", self.workspace))
+                opened.assert_not_called()
+
+    def test_read_limits_input_even_if_size_changes(self):
+        (self.workspace / "note.txt").write_bytes(b"old")
+        original_open = os.open
+
+        def grow_file(path, flags):
+            Path(path).write_bytes(b"longer")
+            return original_open(path, flags)
+
+        with patch("nakedagent.tools.MAX_READ_BYTES", 3), patch("nakedagent.tools.os.open", grow_file):
+            self.assertIn("exceeds the read limit", tool_read("note.txt", "", self.workspace))
+
+    def test_read_refuses_replaced_file_before_consuming_contents(self):
+        (self.workspace / "note.txt").write_bytes(b"original")
+        with patch("nakedagent.tools.os.path.samestat", return_value=False):
+            self.assertIn("changed before", tool_read("note.txt", "", self.workspace))
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires named pipes")
+    def test_read_refuses_special_files_before_open(self):
+        os.mkfifo(self.workspace / "pipe")
+        with patch("nakedagent.tools.os.open") as opened:
+            self.assertIn("not a regular file", tool_read("pipe", "", self.workspace))
+            opened.assert_not_called()
+
+    def test_read_directory_obeys_output_limit(self):
+        (self.workspace / "folder").mkdir()
+        (self.workspace / "folder" / "file.txt").touch()
+        with patch("nakedagent.tools.MAX_OUTPUT", 8):
+            self.assertEqual(tool_read("folder", "", self.workspace), "folder i\n...[truncated, 23 more chars]")
 
     def test_write_then_read(self):
         tool_write("hello.txt", "hi there", self.workspace)
